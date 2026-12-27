@@ -253,9 +253,12 @@ private fun MeItem(item: FeedItem.Me, onCancel: (Long) -> Unit) {
  *  долгим нажатием — системное меню «Копировать / Поделиться», как в любом поле Android (лист и приложение). */
 @Composable
 private fun AiItem(item: FeedItem.Ai) {
+    // Точка — по середине первой буквы первой строки ответа (Markdown.onFirstLine): при любом шрифте телефона и масштабе текста.
+    var dotY by remember(item.id) { mutableStateOf<Float?>(null) }
+    val d = LocalDensity.current
     Box(Modifier.fillMaxWidth().padding(start = 16.dp)) {
-        Box(Modifier.offset(x = (-15).dp, y = 8.dp).size(7.dp).clip(CircleShape).background(Ink.local))
-        SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Markdown(item.text) } }
+        dotY?.let { y -> Box(Modifier.offset(x = (-15).dp, y = with(d) { (y - 3.5.dp.toPx()).toDp() }).size(7.dp).clip(CircleShape).background(Ink.local)) }
+        SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Markdown(item.text) { y -> dotY = y } } }
     }
 }
 
