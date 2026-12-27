@@ -45,7 +45,8 @@ object Registry {
     val local = setOf("alarm.set", "timer.set", "torch.set", "volume.set", "dnd.set")
 
     val all: List<Tool> get() = allL.get()
-    private val allL = app.valet.assistant.Localized { listOf(
+    // Пересобирается не только по языку, но и по тому, кто сейчас ищет: подпись «Поиска в интернете» называет мозг.
+    private val allL = app.valet.assistant.Localized({ Web.sourceName() }) { listOf(
         Tool("alarm.set", tr(R.string.reg_alarm_set), tr(R.string.reg_group_clock), Policy.AUTO, listOf("alarm_set", "alarm_dismiss", "alarm_next"), safe = true, icon = Ic.alarm, sub = tr(R.string.reg_alarm_sub)),
         Tool("timer.set", tr(R.string.reg_timer_set), tr(R.string.reg_group_clock), Policy.AUTO, listOf("timer_set", "timer_stop"), safe = true, icon = Ic.timer, sub = tr(R.string.reg_timer_sub)),
         Tool("reminder.set", tr(R.string.reg_reminder), tr(R.string.reg_group_clock), Policy.AUTO, listOf("reminder_set", "reminder_list", "reminder_cancel"),
@@ -63,7 +64,7 @@ object Registry {
             perms = listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.ACCESS_MEDIA_LOCATION),
             icon = Ic.image, sub = tr(R.string.reg_photos_sub)),
         Tool("photos.cloud", tr(R.string.reg_photos_cloud), tr(R.string.reg_group_phone), Policy.AUTO, listOf("photos_cloud_search"), icon = Ic.image, hidden = true),
-        Tool("web.search", tr(R.string.reg_web), tr(R.string.reg_group_apps), Policy.AUTO, listOf("web_search", "web_read"), safe = true, icon = Ic.lens, sub = tr(R.string.reg_web_sub)),
+        Tool("web.search", tr(R.string.reg_web), tr(R.string.reg_group_apps), Policy.AUTO, listOf("web_search", "web_read"), safe = true, icon = Ic.lens, sub = tr(R.string.reg_web_sub, Web.sourceName())),
         Tool("mail.search", tr(R.string.reg_mail), tr(R.string.reg_group_apps), Policy.AUTO, listOf("mail_search"), icon = Ic.msg, sub = tr(R.string.reg_mail_sub)),
         Tool("chat.open", tr(R.string.reg_chat), tr(R.string.reg_group_apps), Policy.AUTO, listOf("chat_open"), icon = Ic.msg, sub = tr(R.string.reg_chat_sub)),
         Tool("app.open", tr(R.string.reg_app_open), tr(R.string.reg_group_apps), Policy.AUTO, listOf("app_open", "app_list", "settings_open", "youtube_search"), icon = Ic.apps, sub = tr(R.string.reg_app_sub)),

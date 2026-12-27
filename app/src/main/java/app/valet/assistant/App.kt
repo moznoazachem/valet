@@ -64,11 +64,11 @@ private val both = Localized { listOf("en", "ru").map { l ->
 /** Русские ли сейчас тексты: от этого зависят регион поиска и язык адресов. */
 val isRu: Boolean get() = appLocale.language == "ru"
 
-/** Список с текстами, собранный под язык: сменили язык, соберётся заново. Иначе названия остались бы на языке запуска. */
-class Localized<T : Any>(private val make: () -> T) {
+/** Список с текстами, собранный под язык: сменили язык, соберётся заново. Иначе названия остались бы на языке запуска. [key] — ещё одна причина пересобрать. */
+class Localized<T : Any>(private val key: () -> Any? = { null }, private val make: () -> T) {
     private var tag: String? = null
     private var value: T? = null
-    @Synchronized fun get(): T { val now = appLocale.toLanguageTag(); if (value == null || tag != now) { value = make(); tag = now }; return value!! }
+    @Synchronized fun get(): T { val now = appLocale.toLanguageTag() + "|" + key(); if (value == null || tag != now) { value = make(); tag = now }; return value!! }
 }
 
 /** Слова с числом: «1 событие / 2 события / 5 событий», «1 event / 2 events». Форму выбирает язык текстов. */

@@ -134,8 +134,22 @@ data class BrainDesc(
     val dialect: String = "",
     /** Яндекс: идентификатор каталога в облаке. */
     val project: String = "",
+    /** Чем мозг ищет в интернете, когда модель вызывает web_search ([WebSearch]). */
+    val webSearch: WebSearch = WebSearch.DUCKDUCKGO_HTML,
 ) {
     enum class Kind { API, HERMES }
+}
+
+/**
+ * Чем мозг ищет в интернете, когда модель вызывает web_search. Имя говорит, кто ищет и по какому протоколу;
+ * новый провайдер — новое значение и одна реализация в [app.valet.assistant.actions.Web].
+ * Hermes сюда не входит: его агент ищет сам на сервере, телефон к поискам при нём не привлекается.
+ */
+enum class WebSearch {
+    /** Search и Fetch API DeepSeek (`/v1/tools/search`, `/v1/tools/fetch`) под ключом мозга: JSON и Markdown, чужой HTML не разбирается. */
+    DEEPSEEK_API,
+    /** Запасной: телефон сам ходит в HTML-выдачу DuckDuckGo и разбирает её регулярками. Хрупко — выдача меняется, сервис отвечает проверкой на бота. */
+    DUCKDUCKGO_HTML,
 }
 
 /**
@@ -153,10 +167,12 @@ data class Provider(
     val custom: Boolean = false,
     /** См. [BrainDesc.dialect]. Такой сервис по виду ключа не узнаём, его выбирают в списке. */
     val dialect: String = "",
+    /** Есть ли у сервиса поиск в API ([WebSearch]); нет — телефон ищет сам запасным путём. */
+    val webSearch: WebSearch = WebSearch.DUCKDUCKGO_HTML,
 )
 
 object Providers {
-    val deepseek = Provider("deepseek", "DeepSeek", "https://api.deepseek.com", listOf("deepseek-flash", "deepseek-chat"), "platform.deepseek.com")
+    val deepseek = Provider("deepseek", "DeepSeek", "https://api.deepseek.com", listOf("deepseek-flash", "deepseek-chat"), "platform.deepseek.com", webSearch = WebSearch.DEEPSEEK_API)
     val openrouter = Provider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", listOf("google/gemini-2.5-flash", "openai/gpt-4.1-mini", "deepseek/deepseek-chat"), "openrouter.ai/keys")
     val openai = Provider("openai", "OpenAI", "https://api.openai.com/v1", listOf("gpt-4.1-mini", "gpt-4o-mini"), "platform.openai.com/api-keys")
     val groq = Provider("groq", "Groq", "https://api.groq.com/openai/v1", listOf("llama-3.3-70b-versatile"), "console.groq.com/keys", vision = false)
@@ -216,6 +232,8 @@ object Brains {
         url = url.ifBlank { p.url }, model = model.ifBlank { p.models.first() },
         fallbackModel = p.models.firstOrNull { it != model.ifBlank { p.models.first() } }.orEmpty().takeIf { !p.custom }.orEmpty(),
         vision = p.vision, tools = true, dialect = p.dialect, project = project,
+        // Сервер, в который вручную ввели адрес DeepSeek, ищет тем же ключом, что и сам DeepSeek.
+        webSearch = if (p.webSearch == WebSearch.DEEPSEEK_API || (p.custom && url.contains("api.deepseek.com", ignoreCase = true))) WebSearch.DEEPSEEK_API else p.webSearch,
     )
 
     /** Мозг по ключу: какой сервис подключён сейчас (по умолчанию DeepSeek). Меняется при подключении ключа ([use]). */
