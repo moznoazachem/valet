@@ -75,6 +75,8 @@ class Conversation(
         val drafts: Map<String, String> = emptyMap(),
         /** Режимы, в которых сейчас идёт ход мозга (у Hermes ходы разных режимов идут параллельно). */
         val busyModes: Set<String> = emptySet(),
+        /** Строки хода ([FeedItem.Steps]), чей хозяин ещё работает: ход мозга или отправка письма. Бегущая строка вне списка — сирота, лента её не рисует. */
+        val liveSteps: Set<Long> = emptySet(),
     ) {
         val busy get() = mode in busyModes
         val modes get() = saved.modes
@@ -164,6 +166,8 @@ class Conversation(
         s.copy(feeds = s.feeds + (modeId to s.feeds[modeId].orEmpty().map { if (it.id == id) f(it) else it }))
     }
     private fun remove(modeId: String, id: Long) = edit { s -> s.without(modeId) { it.id == id } }
+    /** Строка хода жива, пока работает её хозяин ([run], [sendMail]); лента рисует только живые ([State.liveSteps]). */
+    private fun stepLive(id: Long, on: Boolean) { _state.update { it.copy(liveSteps = if (on) it.liveSteps + id else it.liveSteps - id) } }
     /** Убрать реплики из ленты. Граница прошлого разговора ([Saved.fresh]) считается в репликах, поэтому сдвигается вместе с убранным:
      *  иначе свежие реплики оказались бы в «прошлом» и стёрлись бы вместе с ним. */
     private fun Saved.without(modeId: String, gone: (FeedItem) -> Boolean): Saved {
@@ -414,6 +418,8 @@ class Conversation(
         for ((modeId, run) in _state.value.saved.hermesRuns) {
             if (jobs[modeId]?.isActive == true) continue
             val mode = _state.value.modes.firstOrNull { it.id == modeId } ?: continue
+            // Строка хода, восстановленная после перезапуска, уходит: новый ход заводит свою, иначе в ленте крутятся две.
+            edit { s -> s.without(modeId) { it is FeedItem.Steps && it.running } }
             run(mode, "", h.resume(modeId, run))
         }
     }
@@ -499,14 +505,14 @@ class Conversation(
             // Строка «что происходит сейчас»: есть весь ход, от отправки вопроса до первых слов ответа.
             fun status(text: String) {
                 val id = stepsId
-                if (id == null) stepsId = nextId().also { push(modeId, FeedItem.Steps(it, emptyList(), running = true, now = text)) }
+                if (id == null) stepsId = nextId().also { push(modeId, FeedItem.Steps(it, emptyList(), running = true, now = text)); stepLive(it, true) }
                 else replace(modeId, id) { (it as FeedItem.Steps).copy(now = text) }
             }
-            // Пошли слова ответа: строка больше не нужна. Шагов не было, тогда убираем её совсем.
+            // Пошли слова ответа: строка хода уходит целиком. Оставшись с названием последнего шага («Ищу …») и бегущими точками
+            // под пишущимся ответом, она выглядит зависшим поиском.
             fun statusOff() {
                 val id = stepsId ?: return
-                val steps = _state.value.saved.feeds[modeId].orEmpty().firstOrNull { it.id == id } as? FeedItem.Steps ?: return
-                if (steps.titles.isEmpty()) { remove(modeId, id); stepsId = null } else if (steps.now != null) replace(modeId, id) { (it as FeedItem.Steps).copy(now = null) }
+                remove(modeId, id); stepLive(id, false); stepsId = null
             }
             status(tr(R.string.conv_asking, who))
             try {
@@ -522,7 +528,7 @@ class Conversation(
                         is BrainEvent.Step -> {
                             val id = stepsId
                             if (e.soft) status(e.title)
-                            else if (id == null) stepsId = nextId().also { push(modeId, FeedItem.Steps(it, listOf(e.title), running = true)) }
+                            else if (id == null) stepsId = nextId().also { push(modeId, FeedItem.Steps(it, listOf(e.title), running = true)); stepLive(it, true) }
                             else replace(modeId, id) { (it as FeedItem.Steps).copy(titles = it.titles + e.title, now = null) }
                             answerId = null // следующий текст — новым сообщением после шагов
                         }
@@ -572,12 +578,15 @@ class Conversation(
                 push(modeId, FeedItem.Err(nextId(), tr(R.string.act_failed, e.message ?: e.javaClass.simpleName)))
             } finally {
                 askId?.let { id -> asks.remove(id); remove(modeId, id) }
+                val sid = stepsId
                 statusOff()
-                // Ход закончен: строка статуса своё отработала и уходит, счётчик шагов в разговоре не остаётся.
-                stepsId?.let { id -> remove(modeId, id) }
+                // Ход закончен: строки статуса уходят все, не только своя, — дописанная командой или восстановленная после перезапуска
+                // не крутится вечно. Чужие живые (отправка письма в этом же режиме) не трогаем.
+                val others = _state.value.liveSteps - setOfNotNull(sid)
+                edit { s -> s.without(modeId) { it is FeedItem.Steps && it.running && it.id !in others } }
                 edit { st -> st.copy(feeds = st.feeds + (modeId to st.feeds[modeId].orEmpty().map { if (it is FeedItem.Ai && !it.done) it.copy(done = true, text = it.text.trimEnd()) else it }),
                     hermesRuns = if (ended) st.hermesRuns - modeId else st.hermesRuns) }
-                _state.update { it.copy(busyModes = it.busyModes - modeId) }
+                _state.update { it.copy(busyModes = it.busyModes - modeId, liveSteps = if (sid == null) it.liveSteps else it.liveSteps - sid) }
                 // Пришедший ответ — тоже дело в режиме: долгая команда Hermes не уводит его под «Прошлый разговор».
                 if (answer.isNotBlank()) { edit { it.copy(modeUse = it.modeUse + (modeId to System.currentTimeMillis())) }; onAnswer(mode, answer.toString()) }
             }
@@ -767,7 +776,7 @@ class Conversation(
         // Вопрос «подходит ли ответ» под черновиком своё отработал: на его месте идёт статус отправки, потом «Письмо отправлено».
         _state.value.saved.feeds[owner].orEmpty().let { f -> f.getOrNull(f.indexOfFirst { it.id == id } + 1) as? FeedItem.Ai }?.let { remove(owner, it.id) }
         val sid = nextId()
-        push(owner, FeedItem.Steps(sid, emptyList(), running = true, now = tr(R.string.mail_sending_now)))
+        push(owner, FeedItem.Steps(sid, emptyList(), running = true, now = tr(R.string.mail_sending_now))); stepLive(sid, true)
         scope.launch {
             try {
                 kotlinx.coroutines.withTimeout(180_000) {
@@ -785,7 +794,7 @@ class Conversation(
                 replace(owner, id) { (it as FeedItem.Mail).copy(state = "draft") }
                 remove(owner, sid)
                 push(owner, FeedItem.Err(nextId(), tr(R.string.mail_not_sent, app.valet.assistant.actions.Gmail.why(e))))
-            }
+            } finally { stepLive(sid, false) }
         }
     }
 
