@@ -168,7 +168,7 @@ fun Feed(
                     is FeedItem.Me -> MeItem(item, onCancelAttach)
                     is FeedItem.Ai -> AiItem(item)
                     is FeedItem.Act -> ActItem(item, onAct)
-                    is FeedItem.Steps -> StepsItem(item)
+                    is FeedItem.Steps -> StepsItem(item, live = item.id in state.liveSteps)
                     is FeedItem.Card -> CardItem(item, onCard)
                     is FeedItem.Files -> {
                         // Снимки одного ответа листаются вместе: несколько камер подряд, это один просмотр.
@@ -358,10 +358,11 @@ private fun ActItem(item: FeedItem.Act, onAct: (FeedItem.Act, Boolean) -> Unit) 
     }
 }
 
-/** Строка хода: пока нейросеть работает, здесь название текущего шага и бегущие точки. У законченного хода строки нет. */
+/** Строка хода: пока нейросеть работает, здесь название текущего шага и бегущие точки. У законченного хода строки нет.
+ *  Рисуется только живая ([Conversation.State.liveSteps]): осиротевшая строка — ход оборван, а флаг остался — не крутится вечно. */
 @Composable
-private fun StepsItem(item: FeedItem.Steps) {
-    if (!item.running || (item.titles.isEmpty() && item.now == null)) return
+private fun StepsItem(item: FeedItem.Steps, live: Boolean) {
+    if (!live || !item.running || (item.titles.isEmpty() && item.now == null)) return
     // Спокойная строка без плашки: текст сменяется на месте, как у ответа, отступ тот же.
     Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
         Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
