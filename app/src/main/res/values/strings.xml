@@ -599,7 +599,7 @@
     <string name="act_yt_desc">Find a video on YouTube: opens the YouTube app straight on the search results. For \"find on YouTube…\", \"play a video about…\".</string>
     <string name="act_yt_title">YouTube · %1$s</string>
     <string name="reg_web">Web search</string>
-    <string name="reg_web_sub">Weather, news, prices via DuckDuckGo</string>
+    <string name="reg_web_sub">Weather, news, prices via %1$s</string>
     <string name="brain_step_web_read">Reading the page</string>
     <string name="brain_step_yt">Searching YouTube</string>
     <string name="brain_system_now">Now: %1$s.</string>

@@ -1,5 +1,7 @@
 package app.valet.assistant.actions
 
+import app.valet.assistant.core.Brains
+import app.valet.assistant.core.WebSearch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -15,19 +17,35 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 
 /**
- * Интернет для нейросети: поиск и чтение страницы делает сам телефон, нейросети уходит только текст.
- * Поиск без ключа, через страницу DuckDuckGo. Адреса домашней сети не открываем: страница из интернета
- * не должна уметь послать телефон к роутеру или домашнему серверу.
+ * Интернет для нейросети. Кто ищет — решает подключённый мозг ([Brains.api.webSearch]): у DeepSeek поиск и чтение
+ * страницы делает его сервис ([DeepSeekWeb]); остальным телефон ищет сам запасным путём — по HTML-выдаче DuckDuckGo.
+ * Сбой своего пути в чужой не откатываем: нет баланса — значит нет.
+ * Адреса домашней сети телефон не открывает: страница из интернета не должна уметь послать его к роутеру или домашнему серверу.
  */
 object Web {
     data class Hit(val title: String, val url: String, val text: String)
+
+    /** Чем ищет подключённый мозг — так и ищем. */
+    suspend fun search(query: String): List<Hit> = when (Brains.api.webSearch) {
+        WebSearch.DEEPSEEK_API -> DeepSeekWeb.search(query)
+        WebSearch.DUCKDUCKGO_HTML -> duckDuckGo(query)
+    }
+    suspend fun read(url: String): String = when (Brains.api.webSearch) {
+        WebSearch.DEEPSEEK_API -> DeepSeekWeb.read(url)
+        WebSearch.DUCKDUCKGO_HTML -> fetchPage(url)
+    }
+    /** Чем ищет подключённый мозг — для подписи в настройках. */
+    fun sourceName() = when (Brains.api.webSearch) {
+        WebSearch.DEEPSEEK_API -> "DeepSeek"
+        WebSearch.DUCKDUCKGO_HTML -> "DuckDuckGo"
+    }
 
     private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
     private const val PAGE_BYTES = 700_000
     const val PAGE_CHARS = 6000
 
-    /** Русским текстам русский регион выдачи; остальным регион не задаём: с чужим регионом сервис отвечает проверкой вместо результатов. */
-    suspend fun search(query: String): List<Hit> {
+    /** Запасной путь: без ключа, через страницу DuckDuckGo. Русским текстам русский регион выдачи; остальным регион не задаём: с чужим регионом сервис отвечает проверкой вместо результатов. */
+    private suspend fun duckDuckGo(query: String): List<Hit> {
         if (!app.valet.assistant.isRu) return post(query, "en-US,en;q=0.9", "")
         // Повторяем без региона, только если сервис отказал или вернул пусто; обрыв сети второй раз не ждём.
         val first = try { post(query, "ru,en;q=0.8", "&kl=ru-ru") } catch (e: Refused) { emptyList() }
@@ -50,8 +68,8 @@ object Web {
         } finally { stop.cancel(); c.disconnect() }
     }
 
-    /** Текст страницы без разметки, не длиннее [PAGE_CHARS]. Переадресации проходим сами: каждый новый адрес проверяется заново. */
-    suspend fun read(url: String): String = withContext(Dispatchers.IO) {
+    /** Запасной путь: текст страницы без разметки, не длиннее [PAGE_CHARS]. Переадресации проходим сами: каждый новый адрес проверяется заново. */
+    private suspend fun fetchPage(url: String): String = withContext(Dispatchers.IO) {
         var u = URL(url)
         repeat(4) {
             // Открытый http на телефоне запрещён: пробуем тот же адрес по https.
