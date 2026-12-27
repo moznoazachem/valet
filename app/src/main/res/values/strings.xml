@@ -240,11 +240,15 @@
     <string name="hermes_will_server_sub">Risky ones only after \"Yes\"</string>
     <string name="hermes_will_phone">Not yet: the phone itself sets alarms and timers</string>
     <string name="hermes_pair_h">How to connect</string>
+    <string name="hermes_own_hermes">Connect your own Hermes</string>
+    <string name="hermes_own_hermes_sub">Three steps: server, install.sh, invite</string>
+    <string name="hermes_own_agent">Connect your own agent</string>
+    <string name="hermes_own_agent_sub">It must speak the Hermes API protocol</string>
     <string name="hermes_pair_tg">Invite link</string>
     <string name="hermes_pair_tg_sub">On the server: valet-devices.sh invite \"phone name\". You can forward the link to yourself in Telegram and open it here</string>
     <string name="hermes_paste_invite">Paste invite</string>
     <string name="hermes_paste_invite_sub">Link copied, paste from clipboard</string>
-    <string name="hermes_paste_bad">No invite in the clipboard. Copy the whole valet://connect… link.</string>
+    <string name="hermes_paste_bad">No invite in the clipboard. Copy the whole invite link: a page address with the key after #, or a valet://connect… link.</string>
     <string name="hermes_pair_addr">Enter address and key</string>
     <string name="hermes_pair_addr_sub">An address like https://hermes.example.com and the phone key from the invite</string>
     <string name="phone_screen">Screen</string>

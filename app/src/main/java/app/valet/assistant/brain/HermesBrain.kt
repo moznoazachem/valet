@@ -33,6 +33,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.URLDecoder
 import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -393,23 +394,42 @@ class HermesBrain(
         fun host(url: String) = url.removePrefix("https://").removePrefix("http://").trimEnd('/')
 
         /**
-         * Ссылка-приглашение: `valet://connect?url=https://…&token=…` (страница `/valet/connect` на сервере открывает её)
-         * или та же страница `https://…/valet/connect#<token>`. Возвращает адрес и ключ или null.
+         * Ссылка-приглашение — какой бы страница её ни выдала: `…://connect?url=https://…&token=…` (схема у страницы своя: у комплекта
+         * из server/ — valet, у другого бота — его собственная) или та же страница как адрес `https://…/…/connect#<ключ>`.
+         * Возвращает адрес и ключ или null.
          */
-        fun parseInvite(text: String): HermesLink? {
+        fun parseInvite(text: String): HermesLink? = invite(text)
+
+        /** Сам разбор — без Android-классов, чтобы проверять тестом ([InviteTest]). */
+        internal fun invite(text: String): HermesLink? {
             val t = text.trim()
-            runCatching {
-                val u = Uri.parse(t)
-                if (u.scheme == "valet" && u.host == "connect") {
-                    val url = u.getQueryParameter("url")?.trim()?.trimEnd('/'); val tok = u.getQueryParameter("token")?.trim()
-                    // Адрес с «имя@хост» показывался бы как чужой сервер: такие приглашения не принимаем.
-                    if (!url.isNullOrBlank() && !tok.isNullOrBlank() && Uri.parse(url).userInfo == null) return HermesLink(url, tok)
-                }
-                if ((u.scheme == "https" || u.scheme == "http") && u.userInfo == null && u.path?.endsWith("/valet/connect") == true && !u.fragment.isNullOrBlank())
-                    return HermesLink("${u.scheme}://${u.authority}", u.fragment!!.trim())
+            val schemeEnd = t.indexOf("://")
+            if (schemeEnd <= 0) return null
+            val scheme = t.substring(0, schemeEnd).lowercase()
+            val rest = t.substring(schemeEnd + 3)
+            val authorityEnd = rest.indexOfFirst { it == '/' || it == '?' || it == '#' }.let { if (it < 0) rest.length else it }
+            val authority = rest.substring(0, authorityEnd)
+            // Адрес с «имя@хост» показывался бы как чужой сервер: такие ссылки не принимаем.
+            if (authority.isEmpty() || authority.contains('@')) return null
+            val tail = rest.substring(authorityEnd)
+            fun String.decode() = runCatching { URLDecoder.decode(this, "UTF-8") }.getOrDefault(this)
+            fun query(q: String) = q.substringAfter('?', "").substringBefore('#').split('&').filter { it.contains('=') }
+                .associate { it.substringBefore('=').decode() to it.substringAfter('=').decode() }
+            if (scheme != "http" && scheme != "https" && authority == "connect") {
+                val q = query(tail)
+                val url = q["url"]?.trim()?.trimEnd('/'); val tok = q["token"]?.trim()
+                if (!url.isNullOrBlank() && !tok.isNullOrBlank() && !USER_INFO.containsMatchIn(url)) return HermesLink(url, tok)
+            }
+            if (scheme == "http" || scheme == "https") {
+                val fragment = t.substringAfter('#', "").trim().decode()
+                val path = tail.substringBefore('?').substringBefore('#')
+                if (path.endsWith("/connect") && fragment.isNotBlank()) return HermesLink("$scheme://$authority", fragment)
             }
             return null
         }
+
+        /** «имя@» между схемой и следующим «/». */
+        private val USER_INFO = Regex("^[A-Za-z][A-Za-z0-9+.-]*://[^/]*@")
     }
 }
 
