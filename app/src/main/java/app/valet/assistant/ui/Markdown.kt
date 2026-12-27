@@ -17,15 +17,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -33,27 +40,57 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.valet.assistant.App
 
-/** Простая разметка ответа: «# заголовок», «- пункт», «1. пункт», **жирный**, `код`, блоки ``` . */
+/** Простая разметка ответа: «# заголовок», «- пункт», «1. пункт», **жирный**, `код`, блоки ``` .
+ *  [onFirstLine] — середина первой буквы первой строки ответа, px от верха: по ней ставится точка реплики. */
 @Composable
-fun Markdown(text: String) {
+fun Markdown(text: String, onFirstLine: ((Float) -> Unit)? = null) {
     val blocks = remember(text) { mdBlocks(text) }
-    blocks.forEach { (kind, line) ->
+    blocks.forEachIndexed { i, (kind, line) ->
+        val first = onFirstLine?.takeIf { i == 0 }
         when (kind) {
-            'h' -> Text(mdInline(line), fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 1.3.em)
-            'l' -> Row { Text("•", modifier = Modifier.padding(start = 4.dp, end = 8.dp)); Text(mdInline(line)) }
-            'n' -> Text(mdInline(line), modifier = Modifier.padding(start = 4.dp))
+            'h' -> Text(mdInline(line), fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 1.3.em, onTextLayout = firstLine(first))
+            'l' -> MdListLine(line, firstLine(first))
+            'n' -> Text(mdInline(line), modifier = Modifier.padding(start = 4.dp), onTextLayout = firstLine(first))
             // код — без переноса, длинные строки листаются вбок внутри блока, лента не раздвигается
             'c' -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF10182B)).horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 10.dp)) { Text(line, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Color(0xFFE3E8F6), softWrap = false) }
-            't' -> MdTable(line)
-            else -> Text(mdInline(line))
+                .padding(horizontal = 12.dp, vertical = 10.dp)) { Text(line, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Color(0xFFE3E8F6), softWrap = false, onTextLayout = firstLine(first, 10.dp)) }
+            't' -> MdTable(line, firstLine(first, 7.dp))
+            else -> Text(mdInline(line), onTextLayout = firstLine(first))
         }
     }
+}
+
+/** Середина первой буквы первой строки, px от верха текста: точка реплики и маркер списка ровно по ней — при любом шрифте (One UI, Roboto), масштабе и размере. */
+internal fun TextLayoutResult.firstGlyphCenter(): Float {
+    var i = getLineStart(0)
+    val end = getLineEnd(0)
+    while (i < end && layoutInput.text[i].isWhitespace()) i++
+    if (i >= end) return getLineBottom(0) / 2f   // пустая строка — середина её высоты
+    val b = getBoundingBox(i)
+    return (b.top + b.bottom) / 2f
+}
+
+/** onTextLayout первого текста блока: отдаёт [firstGlyphCenter] плюс [inset] — поле блока над текстом (код, ячейка таблицы). */
+private fun firstLine(report: ((Float) -> Unit)?, inset: Dp = 0.dp): (TextLayoutResult) -> Unit = { r ->
+    report?.let { cb -> cb(r.firstGlyphCenter() + with(r.layoutInput.density) { inset.toPx() }) }
+}
+
+/** Пункт списка: маркер — нарисованный кружок по середине первой буквы, а не глиф «•» (в One UI тот сидит ниже строки). */
+@Composable
+private fun MdListLine(line: String, onFirstLine: ((TextLayoutResult) -> Unit)?) {
+    var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
+    val ink = LocalTextStyle.current.color.takeIf { it != Color.Unspecified } ?: Ink.ink
+    // Место под маркер как было у глифа: 4 слева, кружок 5, 8 до текста.
+    Text(mdInline(line), onTextLayout = { layout = it; onFirstLine?.invoke(it) }, modifier = Modifier.padding(start = 17.dp).drawBehind {
+        // Рисуем после padding: минус — назад, в левое поле.
+        drawCircle(ink, radius = 2.5.dp.toPx(), center = Offset(-10.5.dp.toPx(), layout?.firstGlyphCenter() ?: 0f))
+    })
 }
 
 /** «1. пункт», «1) пункт» */
@@ -93,7 +130,7 @@ private val TABLE_SEP = Regex("""^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$""")
  * в ячейке перенос. Шире ленты — таблица листается вбок внутри себя (как в Telegram/ChatGPT), лента не раздвигается.
  */
 @Composable
-private fun MdTable(src: String) {
+private fun MdTable(src: String, first: (TextLayoutResult) -> Unit = {}) {
     val rows = remember(src) {
         src.lines().map { it.trim() }.filter { it.isNotEmpty() && !TABLE_SEP.matches(it) }
             .map { it.removePrefix("|").removeSuffix("|").split("|").map { c -> c.trim() } }
@@ -101,6 +138,7 @@ private fun MdTable(src: String) {
     if (rows.isEmpty()) return
     val n = rows.maxOf { it.size }
     val widths = (0 until n).map { c -> (rows.maxOf { (it.getOrNull(c) ?: "").length } * 8.2f + 20f).coerceIn(64f, 220f).dp }
+    val none: (TextLayoutResult) -> Unit = {}
     Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         Column(Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, Ink.line, RoundedCornerShape(10.dp))) {
             rows.forEachIndexed { r, row ->
@@ -108,7 +146,7 @@ private fun MdTable(src: String) {
                     for (c in 0 until n) {
                         if (c > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.line))
                         Text(mdInline(row.getOrNull(c) ?: ""), fontSize = 13.5.sp, lineHeight = 1.3.em, fontWeight = if (r == 0) FontWeight.SemiBold else null,
-                            modifier = Modifier.width(widths[c]).padding(horizontal = 9.dp, vertical = 6.dp))
+                            onTextLayout = if (r == 0 && c == 0) first else none, modifier = Modifier.width(widths[c]).padding(horizontal = 9.dp, vertical = 6.dp))
                     }
                 }
                 if (r < rows.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Ink.line))
