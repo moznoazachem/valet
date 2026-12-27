@@ -3,6 +3,7 @@ package app.valet.assistant.ui
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,6 +29,22 @@ class MarkdownTest {
         val s = a.spanStyles.single()
         assertEquals(FontFamily.Monospace, s.item.fontFamily)
         assertEquals("restic init", a.text.substring(s.start, s.end))
+    }
+
+    @Test fun italic() {
+        val a = mdInline("в 11:00 — *IT performance*, Zoom")
+        assertEquals("в 11:00 — IT performance, Zoom", a.text)
+        val s = a.spanStyles.single()
+        assertEquals(FontStyle.Italic, s.item.fontStyle)
+        assertEquals("IT performance", a.text.substring(s.start, s.end))
+    }
+
+    @Test fun loneStarStays() {
+        assertEquals("5 * 3", mdInline("5 * 3").text)
+        assertEquals(0, mdInline("5 * 3").spanStyles.size)
+        val b = mdInline("5 * 3 и **жирный**")
+        assertEquals("5 * 3 и жирный", b.text)
+        assertEquals(FontWeight.SemiBold, b.spanStyles.single().item.fontWeight)
     }
 
     @Test fun mdLink() {

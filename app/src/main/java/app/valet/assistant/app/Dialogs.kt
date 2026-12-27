@@ -68,7 +68,7 @@ fun Choice(d: MainActivity.ChoiceDialog, close: () -> Unit) {
                 Row(Modifier.fillMaxWidth().clickable { d.onPick(v); close() }.padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     val on = v == d.current
                     Box(Modifier.size(20.dp).clip(CircleShape).border(if (on) 6.dp else 2.dp, if (on) Color(0xFF3E6FD8) else Color(0xFF9AA0AA), CircleShape))
-                    Text(label, fontSize = 14.5.sp, color = Color(0xFF14171F), modifier = Modifier.padding(start = 14.dp))
+                    Text(label, fontSize = 14.5.sp, color = Ink.ink, modifier = Modifier.padding(start = 14.dp))
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) { TextButton(tr(R.string.ui_cancel), color = Ink.brain, onClick = close) }

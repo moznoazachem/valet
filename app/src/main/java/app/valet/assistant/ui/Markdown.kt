@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -58,8 +59,8 @@ fun Markdown(text: String, onFirstLine: ((Float) -> Unit)? = null) {
             'l' -> MdListLine(line, firstLine(first))
             'n' -> Text(mdInline(line), modifier = Modifier.padding(start = 4.dp), onTextLayout = firstLine(first))
             // код — без переноса, длинные строки листаются вбок внутри блока, лента не раздвигается
-            'c' -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF10182B)).horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 10.dp)) { Text(line, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Color(0xFFE3E8F6), softWrap = false, onTextLayout = firstLine(first, 10.dp)) }
+            'c' -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Ink.code).horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 10.dp)) { Text(line, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Ink.ink, softWrap = false, onTextLayout = firstLine(first, 10.dp)) }
             't' -> MdTable(line, firstLine(first, 7.dp))
             else -> Text(mdInline(line), onTextLayout = firstLine(first))
         }
@@ -191,6 +192,9 @@ internal fun mdInline(s: String): AnnotatedString = buildAnnotatedString {
             s.startsWith("🔗", i) && LINK_ICON.matchAt(s, i) != null -> { i += if (i + 2 < s.length && s[i + 2] == '️') 3 else 2; while (i < s.length && s[i] == ' ') i++ }
             s.startsWith("**", i) && s.indexOf("**", i + 2) > 0 -> { val e = s.indexOf("**", i + 2); withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(mdInline(s.substring(i + 2, e))) }; i = e + 2 }
             s[i] == '`' && s.indexOf('`', i + 1) > 0 -> { val e = s.indexOf('`', i + 1); withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Ink.chipBg)) { append(s.substring(i + 1, e)) }; i = e + 1 }
+            // *курсив* — только с непустым словом внутри и без пробела перед закрывающей звёздочкой: «5 * 3» остаётся как есть.
+            s[i] == '*' && s.getOrNull(i + 1)?.let { !it.isWhitespace() && it != '*' } == true && s.indexOf('*', i + 2).let { e -> e > i + 1 && s[e - 1] != '*' && !s[e - 1].isWhitespace() } ->
+                { val e = s.indexOf('*', i + 2); withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(s.substring(i + 1, e)) }; i = e + 1 }
             s[i] == '[' && MD_LINK.matchAt(s, i) != null -> { val m = MD_LINK.matchAt(s, i)!!; withLink(link(m.groupValues[2])) { append(mdInline(m.groupValues[1])) }; i += m.value.length }
             s[i] == '<' && ANGLE_LINK.matchAt(s, i) != null -> { val m = ANGLE_LINK.matchAt(s, i)!!; withLink(link(m.groupValues[1])) { append(m.groupValues[1]) }; i += m.value.length }
             s[i] == 'h' && BARE_LINK.matchAt(s, i) != null -> {

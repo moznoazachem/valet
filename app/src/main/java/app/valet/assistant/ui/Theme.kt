@@ -36,6 +36,8 @@ object Ink {
     // Нейтральные
     val me = Color(0xFFDCE8FE)        // .me
     val chipBg = Color(0xFFE4E4E8)
+    /** Блок кода в ответе: при светлой теме чуть темнее бумаги, при тёмной — чуть светлее фона; текст — обычный [ink]. */
+    val code = Color(0xFFEDEDF0)
     val swOff = Color(0xFFA9A9AF)
     val swOffThumb = Color(0xFFFFFFFF)
     val grab = Color(0xFFA9A9AF)
