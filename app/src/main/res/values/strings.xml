@@ -118,6 +118,8 @@
     <string name="set_lock_eg">For example, the phone is locked and you call Valet and say \"turn on the flashlight\" or ask \"how did Arsenal play\". For any request about the phone itself, Valet will offer to unlock it and then do it.</string>
     <string name="set_call_role_ok">Valet is set as the assistant</string>
     <string name="call_behave_h">When called</string>
+    <string name="call_listen">Listen at once</string>
+    <string name="call_listen_sub">Opened by the key, Valet is already listening. Volume key: start/send</string>
     <string name="set_hot">Agents</string>
     <string name="set_hot_note">These are the buttons above the input field in the Valet window: tap one and that agent will reply.</string>
     <string name="set_open">Test Valet</string>

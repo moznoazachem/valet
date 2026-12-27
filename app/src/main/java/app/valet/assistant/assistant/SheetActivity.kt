@@ -15,7 +15,9 @@ import app.valet.assistant.App
 import app.valet.assistant.R
 import app.valet.assistant.app.MainActivity
 import app.valet.assistant.tr
+import app.valet.assistant.ui.RecUi
 import app.valet.assistant.ui.ValetTheme
+import android.view.KeyEvent
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
@@ -57,6 +59,26 @@ class SheetActivity : MainActivity() {
         val then = permThen; permThen = null
         then?.invoke(r.isNotEmpty() && r.values.all { it })
     }
+
+    /**
+     * Качелька громкости — голос, пока лист открыт: нажатие начинает диктовку, пока идёт — отправляет; громкость в это время
+     * не меняется. Развёрнуто в приложение или строка разговора не показана (камера) — клавиши работают как обычно.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val rocker = RecUi.rocker
+        if (rocker(keyCode) && !expanded.value && !closing.value && rocker != null) {
+            if (event.repeatCount == 0) rocker()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (rocker(keyCode) && !expanded.value && !closing.value && RecUi.rocker != null) return true
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun rocker(keyCode: Int) = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

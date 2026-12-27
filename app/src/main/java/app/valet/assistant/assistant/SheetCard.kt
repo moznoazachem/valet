@@ -204,6 +204,14 @@ internal fun TalkRow(
         voice.onTimeout = { finish(send = true) }
         onDispose { if (voice.recording.value) voice.cancel(); RecUi.phase.value = RecUi.Phase.IDLE; voice.onTimeout = null }
     }
+    // Качелька громкости (SheetActivity): лист открыт — нажатие начинает диктовку без рук, пока идёт — отправляет.
+    DisposableEffect(Unit) {
+        RecUi.rocker = {
+            if (RecUi.phase.value == RecUi.Phase.IDLE) start(free = true)
+            else if (RecUi.phase.value == RecUi.Phase.LISTENING) finish(send = true)
+        }
+        onDispose { RecUi.rocker = null }
+    }
     // Микрофон остановили снаружи (окно спрятано, экран погас): линия возвращается в «жду».
     LaunchedEffect(recording) { if (!recording && RecUi.phase.value == RecUi.Phase.LISTENING) RecUi.phase.value = RecUi.Phase.IDLE }
     // Смена агента выбрасывает запись, ничего не уходит.

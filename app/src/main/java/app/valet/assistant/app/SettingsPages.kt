@@ -599,6 +599,8 @@ fun CallPage(a: MainActivity) {
         Column {
             Text(tr(R.string.call_behave_h), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink.soft, modifier = Modifier.padding(start = 14.dp, top = 4.dp, bottom = 4.dp))
             SetCard {
+                val listen = { app.conversation.updateSettings { it.copy(listenOnCall = !it.listenOnCall) } }
+                ItemWithSwitch(tr(R.string.call_listen), tr(R.string.call_listen_sub), null, on = state.settings.listenOnCall, onToggle = listen, onClick = listen)
                 Item(tr(R.string.actions_lock_sub), lockLabel(state.settings.lockScope)) {
                     a.choose(MainActivity.ChoiceDialog(tr(R.string.actions_lock_sub), listOf(LockScope.OFF, LockScope.SAFE).map { it.name to lockLabel(it) }, (if (state.settings.lockScope == LockScope.OFF) LockScope.OFF else LockScope.SAFE).name, note = tr(R.string.set_lock_eg)) { v ->
                         app.conversation.updateSettings { it.copy(lockScope = LockScope.valueOf(v)) }

@@ -118,6 +118,8 @@
     <string name="set_lock_eg">Например, телефон заблокирован, а ты зовёшь Valet и просишь «включи фонарик» или спрашиваешь «как сыграл Спартак». На любую просьбу про сам телефон Valet предложит разблокировать его и после этого выполнит.</string>
     <string name="set_call_role_ok">Valet выбран помощником</string>
     <string name="call_behave_h">Когда позвал</string>
+    <string name="call_listen">Слушать сразу</string>
+    <string name="call_listen_sub">Открыл кнопкой — Valet уже слушает. Качелька громкости — начать/отправить</string>
     <string name="set_hot">Агенты</string>
     <string name="set_hot_note">Это кнопки над полем ввода в окне Valet: нажми, и отвечать будет этот агент.</string>
     <string name="set_open">Протестировать Valet</string>
