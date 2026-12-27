@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Фон окна — «бумага» (Ink.paper): при развороте листа в приложение до первого кадра Compose не мелькает белым. -->
+    <style name="Theme.Valet" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+    </style>
+    <!-- Лист — прозрачный экран поверх чужого приложения: затемнение и выезд рисует сам лист, окно — без анимации. -->
+    <style name="Theme.Valet.Sheet" parent="Theme.Valet">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+    <color name="paper">#F2F2F7</color>
+</resources>

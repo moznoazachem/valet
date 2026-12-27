@@ -1,0 +1,36 @@
+package app.valet.assistant.actions
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.net.InetAddress
+
+class WebTest {
+    @Test fun parsesResultsAndSkipsAds() {
+        val html = """
+            <a rel="nofollow" class="result__a" href="https://duckduckgo.com/y.js?ad=1">Реклама</a>
+            <a class="result__snippet" href="x">купи</a>
+            <a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2Fa%3Fb%3D1&amp;rut=zz">Первый &amp; <b>главный</b></a>
+            <a class="result__snippet" href="x">Счёт <b>2:1</b>&nbsp;в пользу хозяев</a>
+            <a rel="nofollow" class="result__a" href="https://example.com/">Без описания</a>
+        """
+        val hits = Web.parseHits(html)
+        assertEquals(listOf(Web.Hit("Первый & главный", "https://example.org/a?b=1", "Счёт 2:1 в пользу хозяев"), Web.Hit("Без описания", "https://example.com/", "")), hits)
+    }
+
+    @Test fun stripsMarkup() {
+        assertEquals("Заголовок Текст «в кавычках»", Web.plain("<head><title>x</title></head><h1>Заголовок</h1><script>var a = '<p>';</script>\n<p>Текст &laquo;в кавычках&raquo;</p>"))
+    }
+
+    @Test fun brokenPageDoesNotHang() {
+        val t0 = System.nanoTime()
+        assertEquals("начало", Web.plain("начало " + "<nav ".repeat(60_000)))
+        assertEquals("а б", Web.plain("а<SCRIPT>x</script>б<style>без конца"))
+        assertEquals(true, System.nanoTime() - t0 < 2_000_000_000L)
+    }
+
+    @Test fun homeNetworkIsNotPublic() {
+        fun ip(s: String) = Web.publicAddress(InetAddress.getByName(s))
+        listOf("127.0.0.1", "10.0.0.5", "192.168.1.1", "172.16.3.4", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:192.168.1.1", "192.0.0.4", "64:ff9b::c0a8:101").forEach { assertEquals(it, false, ip(it)) }
+        listOf("8.8.8.8", "93.184.216.34", "2606:4700:4700::1111").forEach { assertEquals(it, true, ip(it)) }
+    }
+}

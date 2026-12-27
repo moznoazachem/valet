@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="250" android:viewportHeight="250">
+    <!-- Знак Faceter (буква F с тремя штрихами), одним цветом -->
+    <group android:translateX="14" android:translateY="29">
+        <path android:fillColor="#FF000000" android:pathData="M211.23,2.28h-97.12c-6.67,0-11.8,5.13-11.8,11.81v98.9h-35.33c-6.61,0-11.93,4.76-11.93,10.66s5.32,10.71,11.93,10.71h47.12c6.48,0,11.62-5.14,11.62-11.62v-43.98h57.5c5.92,0,10.69-4.76,10.69-10.68s-4.86-10.13-10.78-10.13h-57.5l.09-34.36h85.5c5.92,0,10.68-4.76,10.68-10.66.01-5.9-4.75-10.65-10.66-10.65Z" />
+        <path android:fillColor="#FF000000" android:pathData="M115.13,168.33h-49.4c-5.92,0-10.66,4.77-10.66,10.68s4.75,10.66,10.66,10.66h49.4c5.9,0,10.68-4.76,10.68-10.66-.01-5.92-4.78-10.68-10.68-10.68Z" />
+        <path android:fillColor="#FF000000" android:pathData="M60.07,57.97H10.66c-5.92,0-10.66,4.67-10.66,10.46s4.75,10.45,10.66,10.45h49.4c5.9,0,10.68-4.66,10.68-10.45s-4.78-10.46-10.68-10.46Z" />
+    </group>
+</vector>

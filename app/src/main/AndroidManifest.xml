@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Обновление из «О программе»: скачанный APK отдаётся системному установщику -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Действия на телефоне: спрашиваются при первом использовании -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Поиск по фото в телефоне (photos.search): только чтение; место съёмки — из EXIF -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- «Не беспокоить» до названного времени: после перезагрузки телефона срок ставится заново -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Точное время выключения; без доступа — с окном в десять минут -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- «Часы» и мессенджеры должны быть видны приложению (Android 11+) -->
+    <queries>
+        <intent><action android:name="android.intent.action.SET_TIMER" /></intent>
+        <intent><action android:name="android.intent.action.SET_ALARM" /></intent>
+        <intent><action android:name="android.intent.action.SHOW_TIMERS" /></intent>
+        <intent><action android:name="android.intent.action.SHOW_ALARMS" /></intent>
+        <package android:name="com.android.settings" />
+        <!-- Гига Писарь: общий голос — модель GigaAM одна на телефоне (voice/PisarLink.kt) -->
+        <package android:name="ru.gigapisar" />
+        <package android:name="ru.gigapisar.dev" />
+        <package android:name="org.telegram.messenger" />
+        <!-- Immich: снимок, найденный в архиве, можно открыть в его приложении -->
+        <package android:name="app.alextran.immich" />
+        <!-- Faceter: камера из разговора открывается в его приложении -->
+        <package android:name="io.faceter.faceter" />
+        <!-- Навигаторы для маршрута (actions/Nav.kt) -->
+        <package android:name="ru.yandex.yandexnavi" />
+        <package android:name="ru.yandex.yandexmaps" />
+        <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.waze" />
+        <package android:name="ru.dublgis.dgismobile" />
+        <!-- Музыка по запросу (actions/Music.kt) -->
+        <package android:name="ru.yandex.music" />
+        <package android:name="com.spotify.music" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.uma.musicvk" />
+        <package android:name="com.zvooq.openplay" />
+        <package android:name="com.apple.android.music" />
+        <intent><action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" /></intent>
+        <package android:name="com.whatsapp" />
+        <intent><action android:name="android.intent.action.DISMISS_ALARM" /></intent>
+        <intent><action android:name="android.intent.action.DISMISS_TIMER" /></intent>
+        <!-- «Открыть приложение»: список того, что есть на рабочем столе -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <!-- Файлы от мозга: открыть любым приложением, которое умеет этот тип -->
+        <intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="*/*" /></intent>
+        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="smsto" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="geo" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="content" android:host="com.android.calendar" /></intent>
+        <provider android:authorities="com.android.calendar" />
+    </queries>
+
+    <application
+        android:name=".App"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.Valet"
+        android:localeConfig="@xml/locales_config"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".app.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Ссылка-приглашение Hermes: страница /valet/connect на сервере открывает valet://connect?url=…&token=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="valet" android:host="connect" />
+            </intent-filter>
+        </activity>
+
+        <!-- Помощник: сервис, сессия и заглушка распознавания (без неё роль слетает при обновлении) -->
+        <receiver android:name=".actions.RemindFire" android:exported="false" />
+        <receiver android:name=".actions.DndOff" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".assistant.AssistService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/interaction_service" />
+        </service>
+        <service
+            android:name=".assistant.SessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <!-- Системный распознаватель (GigaAM на телефоне); без него роль помощника слетает при обновлении. -->
+        <service
+            android:name=".voice.RecognizerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+            <meta-data android:name="android.speech" android:resource="@xml/recognition_service" />
+        </service>
+        <!-- Лист — своя задача (taskAffinity): быстрое переключение жестом уводит с него и возвращает на него.
+             Запускается только из сессии помощника (обычный запуск, пока сессия показана). Закрыли — карточка из «Недавних» уходит сама. -->
+        <activity
+            android:name=".assistant.SheetActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.valet.assistant.sheet"
+            android:autoRemoveFromRecents="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Valet.Sheet" />
+        <activity
+            android:name=".assistant.UnlockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".media.ViewerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="app.valet.assistant.sheet"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <activity
+            android:name=".media.PickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Файлы от Hermes лежат в кэше (hermes/); «Открыть» отдаёт их системе через FileProvider -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+        <!-- Плитка «Valet» в шторке — запасной вызов, где боковую кнопку не настроить -->
+        <service
+            android:name=".assistant.ValetTile"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_monochrome"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="false" />
+        </service>
+        <!-- Плитка и действие «Помощь» (ACTION_ASSIST) открывают лист. По ACTION_ASSIST ColorOS (OPPO, OnePlus, realme)
+             собирает список «Цифровой помощник»: без этого фильтра Valet в нём нет, хотя роль ему выдать можно. -->
+        <activity
+            android:name=".assistant.TileOpen"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- Шестерёнка рядом с Valet в «Цифровом помощнике» (settingsActivity) — сразу на настройки приложения -->
+        <activity-alias
+            android:name=".app.SettingsEntry"
+            android:targetActivity=".app.MainActivity"
+            android:exported="true" />
+        <!-- Модель GigaAM для Гига Писаря, если Valet поставили первым. Открыт системе, но каждый вызов сверяет подпись
+             вызывающего (voice/Trust.kt): чужому — SecurityException. Только чтение четырёх файлов модели. -->
+        <provider
+            android:name=".voice.ModelShareProvider"
+            android:authorities="${applicationId}.model"
+            android:exported="true" />
+        <!-- onnxruntime (распознавание) регистрирует свою телеметрию при запуске приложения, раньше нашего кода — убираем:
+             голос и данные с телефона никуда не уходят. Выключение в коде — GigaAmOnnxRecognizer. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+    </application>
+</manifest>
