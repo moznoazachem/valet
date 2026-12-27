@@ -42,5 +42,4 @@ EOF
 old=$(gh api "repos/$repo/contents/update.json" --jq .sha 2>/dev/null || true)
 sha_arg=(); [[ -n "$old" ]] && sha_arg=(-f "sha=$old")   # массивом: zsh не делит подстановку на слова
 gh api -X PUT "repos/$repo/contents/update.json" -f message="update.json: $ver" -f content="$(base64 < "$tmp/update.json")" "${sha_arg[@]}" >/dev/null
-cp "$tmp/update.json" update.json   # локальная копия — для истории; коммит по желанию
 echo "Выпущено $ver ($code), sha256 $sha"
