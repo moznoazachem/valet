@@ -182,7 +182,7 @@
     <string name="upd_downloading">Скачиваю %1$s · %2$d %%</string>
     <string name="upd_install">Установить</string>
     <string name="upd_need_perm">Разреши установку из Valet, дальше всё пройдёт само</string>
-    <string name="upd_bad_file">Файл скачался с ошибкой, скачаю заново</string>
+    <string name="upd_bad_file">Файл скачался с ошибкой, попробуй ещё раз</string>
     <string name="upd_net_fail">Не скачалось: нет связи</string>
     <string name="upd_retry">Повторить</string>
     <string name="upd_check">Проверить обновления</string>

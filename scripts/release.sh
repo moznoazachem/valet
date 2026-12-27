@@ -1,12 +1,12 @@
 #!/bin/zsh
 # Выпуск Valet с самообновлением: подписанный APK → GitHub Release → update.json в main.
 # Нужны в local.properties: valet.release.storeFile/storePassword/keyAlias/keyPassword и valet.update.repo=владелец/имя.
-#   scripts/release.sh "Что нового — одной строкой"
+#   scripts/release.sh "Что нового, одной строкой" "What is new, one line"
 # Телефоны увидят выпуск при следующем открытии приложения (не чаще раза в сутки) или сразу в «О программе».
 # Повторный запуск после сбоя безопасен: выпуск дозаливается, update.json пишется последним.
 set -euo pipefail
 cd "${0:A:h}/.."
-notes="${1:?Что нового: scripts/release.sh \"текст\"}"
+notes="${1:?Что нового: scripts/release.sh \"текст\" \"text\"}"; notes_en="${2:?What is new, in English}"
 prop() { grep "^$1=" local.properties 2>/dev/null | head -1 | cut -d= -f2- | tr -d ' ' || true; }
 repo=$(prop valet.update.repo)
 [[ -n "$repo" ]] || { echo "нет valet.update.repo=владелец/имя в local.properties"; exit 1; }
@@ -28,16 +28,16 @@ sha=$(shasum -a 256 "$out" | cut -d' ' -f1); size=$(stat -f%z "$out")
 if gh release view "v$ver" --repo "$repo" >/dev/null 2>&1; then
   gh release upload "v$ver" "$out" --repo "$repo" --clobber      # после сбоя: заменить файл тем, что собрали сейчас
 else
-  gh release create "v$ver" "$out" --repo "$repo" --title "Valet $ver" --notes "$notes"
+  gh release create "v$ver" "$out" --repo "$repo" --title "Valet $ver" --notes "$notes"$'\n\n'"$notes_en"
 fi
 
 # update.json — одним файлом через API, без истории ветки; последним, когда APK уже лежит в выпуске.
-python3 -I - "$ver" "$code" "$repo" "$sha" "$size" "$notes" > "$tmp/update.json" <<'EOF'
+python3 -I - "$ver" "$code" "$repo" "$sha" "$size" "$notes" "$notes_en" > "$tmp/update.json" <<'EOF'
 import json, sys
-ver, code, repo, sha, size, notes = sys.argv[1:]
+ver, code, repo, sha, size, notes, notes_en = sys.argv[1:]
 print(json.dumps({"version": ver, "versionCode": int(code),
     "apk": {"url": f"https://github.com/{repo}/releases/download/v{ver}/valet-{ver}.apk", "sha256": sha, "size": int(size)},
-    "notes": {"ru": notes}}, ensure_ascii=False, indent=2))
+    "notes": {"ru": notes, "en": notes_en}}, ensure_ascii=False, indent=2))
 EOF
 old=$(gh api "repos/$repo/contents/update.json" --jq .sha 2>/dev/null || true)
 gh api -X PUT "repos/$repo/contents/update.json" -f message="update.json: $ver" -f content="$(base64 < "$tmp/update.json")" ${old:+-f sha="$old"} >/dev/null
