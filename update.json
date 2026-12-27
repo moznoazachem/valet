@@ -1,13 +1,13 @@
 {
-  "version": "26.12.1",
-  "versionCode": 261201,
+  "version": "26.12.2",
+  "versionCode": 261202,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.1/valet-26.12.1.apk",
-    "sha256": "c708d14e2f1bab40971f54f84864bdb4d5bca170d3a3c432c9e65edcd3c4cba2",
-    "size": 44916971
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.2/valet-26.12.2.apk",
+    "sha256": "973b0f2c1f66f922b3e4c9cfeb9747ea1d2fc8c3d9b460a4941261f23987a907",
+    "size": 44924811
   },
   "notes": {
-    "ru": "Valet сам проверяет, вышла ли новая версия, и предлагает обновиться.",
-    "en": "Valet now checks for new versions and offers to update."
+    "ru": "Всю переписку можно стереть в любой момент: корзина слева в шапке окна. Повторный поиск в YouTube и музыке больше не теряется.",
+    "en": "Delete the whole conversation at any time with the bin at the top left of the window. Repeated searches in YouTube and music are no longer lost."
   }
 }
