@@ -1,0 +1,13 @@
+{
+  "version": "26.12.1",
+  "versionCode": 261201,
+  "apk": {
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.1/valet-26.12.1.apk",
+    "sha256": "c708d14e2f1bab40971f54f84864bdb4d5bca170d3a3c432c9e65edcd3c4cba2",
+    "size": 44916971
+  },
+  "notes": {
+    "ru": "Valet сам проверяет, вышла ли новая версия, и предлагает обновиться.",
+    "en": "Valet now checks for new versions and offers to update."
+  }
+}
