@@ -339,7 +339,8 @@ internal fun TalkRow(
                     }
                 }
                 .graphicsLayer { scaleX = big; scaleY = big; translationX = slide }.clip(CircleShape).background(Ink.accent.copy(alpha = if (installed && !busy) 1f else .4f)), contentAlignment = Alignment.Center) {
-                Icon(painterResource(if (recording && !held) Ic.send else Ic.mic), talk, Modifier.size(22.dp).graphicsLayer { val k = 1f + (big - 1f) * .45f; scaleX = k; scaleY = k }, tint = Color.White)
+                // Круг записи растёт, пиктограмма — нет: обратным масштабом остаётся прежнего размера в центре круга.
+                Icon(painterResource(if (recording && !held) Ic.send else Ic.mic), talk, Modifier.size(22.dp).graphicsLayer { val k = 1f / big; scaleX = k; scaleY = k }, tint = Color.White)
             }
             }
         }
