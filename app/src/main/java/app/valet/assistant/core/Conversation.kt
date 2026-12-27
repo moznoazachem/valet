@@ -229,6 +229,22 @@ class Conversation(
         edit { it.copy(feeds = it.feeds - modeId, histories = it.histories - modeId, hermesSessions = it.hermesSessions - modeId, hermesRuns = it.hermesRuns - modeId, fresh = it.fresh - modeId) }
     }
 
+    /**
+     * Стереть всю переписку: ленты и память всех агентов, прошлое и текущее. Идущие ответы останавливаем.
+     * Остаётся только письмо, которое прямо сейчас отправляется: человек должен увидеть, ушло оно или нет.
+     */
+    fun clearAll() {
+        jobs.values.forEach { it.cancel() }
+        openJob?.cancel()
+        pendingAttach = null
+        val runs = _state.value.saved.hermesRuns.values.toList()
+        if (runs.isNotEmpty()) hermes()?.let { h -> scope.launch { runs.forEach { h.stop(it.id) } } }
+        edit { s ->
+            val keep = s.feeds.mapValues { (_, f) -> f.filter { it is FeedItem.Mail && it.state == "sending" } }.filterValues { it.isNotEmpty() }
+            s.copy(feeds = keep, histories = emptyMap(), hermesSessions = emptyMap(), hermesRuns = emptyMap(), fresh = emptyMap())
+        }
+    }
+
     /** Сменить мозг режима: разговор начинается заново — историю между мозгами не переносим. */
     fun setBrain(modeId: String, brainId: String) {
         if (_state.value.modes.firstOrNull { it.id == modeId }?.brain == brainId) return
@@ -679,7 +695,7 @@ class Conversation(
         opening = true
         openingMail.value = uid to listId
         spoke(modeId)
-        scope.launch {
+        openJob = scope.launch {
             try {
                 val m = app.valet.assistant.actions.Gmail.read(link, uid)
                 // Агент ещё договаривает прошлый ответ (например, обзор почты): нажатие не теряем, а ждём конца этого хода.
@@ -695,6 +711,7 @@ class Conversation(
         return true
     }
     private var opening = false
+    private var openJob: Job? = null
     /** Какое письмо сейчас открывается по нажатию: номер письма и список, в строке которого оно раскроется. */
     val openingMail = kotlinx.coroutines.flow.MutableStateFlow<Pair<Long, Long>?>(null)
 

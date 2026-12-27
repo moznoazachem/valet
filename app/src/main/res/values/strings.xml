@@ -127,6 +127,8 @@
     <string name="conv_key_rejected">Key not accepted</string>
     <string name="sheet_prev">Previous conversation</string>
     <string name="sheet_prev_del">Delete</string>
+    <string name="sheet_wipe">Delete all</string>
+    <string name="sheet_wipe_label">Delete the whole conversation</string>
     <string name="conv_unlock_need">Unlock needed</string>
     <string name="conv_unlock">Unlock</string>
     <string name="act_unlock_desc">Call this if the request concerns the phone or the person\'s personal data (messages, contacts, files, apps, settings, the previous conversation) and there is no suitable function. The app will offer to unlock.</string>

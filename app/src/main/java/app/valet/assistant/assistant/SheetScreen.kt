@@ -308,6 +308,13 @@ fun SheetScreen(onClose: () -> Unit, onExpand: () -> Unit, onSettings: () -> Uni
                 Box(dragArea.fillMaxWidth().height(52.dp).padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
                     Text(state.settings.assistantName(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink.ink,
                         modifier = Modifier.align(Alignment.Center).pointerInput(Unit) { detectTapGestures(onLongPress = { if (!locked) app.conversation.askRestart() }) })
+                    // Стереть всю переписку в любой момент: корзина, потом красное «Удалить всё». Не нажали за три секунды, снова корзина.
+                    if (!camera && !locked && merged.isNotEmpty()) Box(Modifier.align(Alignment.CenterStart)) {
+                        var sure by remember { mutableStateOf(false) }
+                        LaunchedEffect(sure) { if (sure) { delay(3000); sure = false } }
+                        if (sure) Box(Modifier.height(40.dp), contentAlignment = Alignment.CenterStart) { TextButton(tr(R.string.sheet_wipe), Ink.danger) { sure = false; app.conversation.clearAll() } }
+                        else CBtn(Ic.del, tr(R.string.sheet_wipe_label)) { sure = true }
+                    }
                     Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (camera) CBtn(Ic.expand, stringResource(R.string.cam_fullscreen)) { camFull = true }
                         CBtn(Ic.x, tr(R.string.ui_close)) { if (camera) Sheet.camera.value = false else onClose() }

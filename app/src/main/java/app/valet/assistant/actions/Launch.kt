@@ -22,6 +22,9 @@ object Launch {
     /** Из листа — с экрана листа: чужое окно ложится поверх, лист остаётся в своей задаче (свайп — назад к нему). */
     private fun start(ctx: Context, intent: Intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Два поиска подряд для Android одинаковы: запрос лежит в extras, а их он не сравнивает. Уже открытое приложение он просто
+        // показал бы, а новый запрос потерял. Своя метка делает каждый поиск новым.
+        if (intent.action in SEARCHES) intent.identifier = java.util.UUID.randomUUID().toString()
         val a = Sheet.activity
         if (Sheet.visible.value && a != null) a.startActivity(intent) else ctx.applicationContext.startActivity(intent)
     }
@@ -132,6 +135,7 @@ object Launch {
         ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(clip)
     }
 
+    private val SEARCHES = setOf(Intent.ACTION_SEARCH, android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
     private const val REVIEW = "com.android.camera.action.REVIEW"
     private val ASSET_ID = Regex("[0-9a-fA-F-]{20,}")
     private val IMMICH = Regex("""immich_([0-9a-fA-F-]{20,})\.jpg""")

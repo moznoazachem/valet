@@ -127,6 +127,8 @@
     <string name="conv_key_rejected">Ключ не принят</string>
     <string name="sheet_prev">Прошлый разговор</string>
     <string name="sheet_prev_del">Удалить</string>
+    <string name="sheet_wipe">Удалить всё</string>
+    <string name="sheet_wipe_label">Удалить всю переписку</string>
     <string name="conv_unlock_need">Нужна разблокировка</string>
     <string name="conv_unlock">Разблокировать</string>
     <string name="act_unlock_desc">Вызови, если просьба касается телефона или личных данных человека (сообщения, контакты, файлы, приложения, настройки, прошлый разговор), а подходящей функции нет. Приложение предложит разблокировку.</string>
