@@ -1,13 +1,13 @@
 {
-  "version": "26.12.3",
-  "versionCode": 261203,
+  "version": "26.12.4",
+  "versionCode": 261204,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.3/valet-26.12.3.apk",
-    "sha256": "6cef3b218f15ed7c0fa52b3cd3905f870020285a4f44dd724ca3b1bb2c3b5ade",
-    "size": 44944731
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.4/valet-26.12.4.apk",
+    "sha256": "97c70a29f9002b6d37b0a43b6ce50a0a14f6e43a1352f5c2606990d21a52872e",
+    "size": 44956303
   },
   "notes": {
-    "ru": "С ключом DeepSeek поиск в интернете делает сам DeepSeek (платно, около 0,075 цента за запрос). Строка «Ищу…» больше не зависает под ответом, точка и маркеры списка стоят ровно по строке, значок микрофона при записи не раздувается.",
-    "en": "With a DeepSeek key, web search is done by DeepSeek itself (paid, about 0.075 cents per request). The \"Searching…\" line no longer hangs under the answer, the dot and list markers line up with the text, and the microphone icon keeps its size while recording."
+    "ru": "«Слушать сразу»: Valet начинает слушать, как только его позвали, а кнопка громкости начинает и отправляет запись (включается в настройках, «Как позвать Valet»). Свой сервер подключается по любой ссылке-приглашению. Новое окошко выбора в настройках, курсив и светлый блок кода в ответах.",
+    "en": "Listen at once: Valet listens as soon as you call it, and the volume key starts and sends the recording (turn it on in settings, How to call Valet). Your own server connects with any invite link. A new choice sheet in settings, italic and a light code block in answers."
   }
 }
