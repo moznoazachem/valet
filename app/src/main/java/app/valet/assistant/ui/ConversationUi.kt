@@ -225,8 +225,16 @@ private fun MeItem(item: FeedItem.Me, onCancel: (Long) -> Unit) {
                 Box {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         val n = item.images.size
-                        item.images.take(4).forEach { path ->
-                            Thumb(path, 400, Modifier.size(if (n > 1) 80.dp else 170.dp, if (n > 1) 106.dp else 128.dp).clip(RoundedCornerShape(14.dp)))
+                        val ctx = LocalContext.current
+                        item.images.take(4).forEachIndexed { i, path ->
+                            // Нажали: снимок на весь экран, остальные из этой реплики листаются, в том числе те, что не поместились в ряд.
+                            Box(Modifier.size(if (n > 1) 80.dp else 170.dp, if (n > 1) 106.dp else 128.dp).clip(RoundedCornerShape(14.dp))
+                                .clickable(onClickLabel = tr(R.string.feed_open)) { Launch.view(ctx, item.images, i) }, contentAlignment = Alignment.Center) {
+                                Thumb(path, 400, Modifier.fillMaxSize())
+                                if (i == 3 && n > 4) Box(Modifier.fillMaxSize().background(Color(0x8C000000)), contentAlignment = Alignment.Center) {
+                                    Text("+${n - 4}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
                     }
                     if (item.status != null) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape).background(Color(0x8C000000))
