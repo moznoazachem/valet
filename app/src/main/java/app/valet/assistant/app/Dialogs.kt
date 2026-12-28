@@ -1,9 +1,11 @@
 package app.valet.assistant.app
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.res.painterResource
 import app.valet.assistant.ui.PrimaryButton
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,24 +58,27 @@ fun PermSheetUi(a: MainActivity, d: MainActivity.PermSheet, close: () -> Unit) {
     }
 }
 
-/** Выбор из списка: окно прижато к низу, скругление 30, внизу «Отмена». */
+/**
+ * Выбор из списка — стандартный нижний лист во всю ширину: ручка, заголовок, пояснение, пункты с отметкой текущего. Закрывается
+ * свайпом вниз, касанием мимо и «Назад» — кнопки «Отмена» нет. Длинный список (приложения навигации) листается внутри листа.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Choice(d: MainActivity.ChoiceDialog, close: () -> Unit) {
-    BackHandler { close() }
-    Box(Modifier.fillMaxSize().background(Color(0x730A0E18)).clickable(interactionSource = null, indication = null) { close() }
-        .navigationBarsPadding().padding(14.dp), contentAlignment = Alignment.BottomCenter) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Ink.dlg).clickable(interactionSource = null, indication = null) {}
-            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 14.dp)) {
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Ink.dlg,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 14.dp)) {
             Text(d.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink.ink, modifier = Modifier.padding(bottom = 8.dp))
             d.note?.let { Text(it, fontSize = 13.5.sp, lineHeight = 18.sp, color = Ink.soft, modifier = Modifier.padding(bottom = 8.dp)) }
-            d.options.forEach { (v, label) ->
-                Row(Modifier.fillMaxWidth().clickable { d.onPick(v); close() }.padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val on = v == d.current
-                    Box(Modifier.size(20.dp).clip(CircleShape).border(if (on) 6.dp else 2.dp, if (on) Color(0xFF3E6FD8) else Color(0xFF9AA0AA), CircleShape))
-                    Text(label, fontSize = 14.5.sp, color = Color(0xFF14171F), modifier = Modifier.padding(start = 14.dp))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                d.options.forEach { (v, label) ->
+                    Row(Modifier.fillMaxWidth().clickable { d.onPick(v); close() }.padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val on = v == d.current
+                        Box(Modifier.size(20.dp).clip(CircleShape).border(if (on) 6.dp else 2.dp, if (on) Color(0xFF3E6FD8) else Color(0xFF9AA0AA), CircleShape))
+                        Text(label, fontSize = 14.5.sp, color = Ink.ink, modifier = Modifier.padding(start = 14.dp))
+                    }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) { TextButton(tr(R.string.ui_cancel), color = Ink.brain, onClick = close) }
         }
     }
 }
