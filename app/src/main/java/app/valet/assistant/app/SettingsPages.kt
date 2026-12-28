@@ -33,6 +33,7 @@ import app.valet.assistant.ui.Note
 import app.valet.assistant.ui.MChip
 import androidx.compose.material3.Text
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import android.app.role.RoleManager
@@ -74,6 +75,7 @@ import app.valet.assistant.ui.PrimaryButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.foundation.text.BasicTextField
@@ -479,6 +481,11 @@ fun HermesPage(a: MainActivity) {
             Column {
                 Text(tr(R.string.hermes_pair_h), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink.soft, modifier = Modifier.padding(start = 14.dp, top = 4.dp, bottom = 4.dp))
                 SetCard {
+                    // Своему человеку — три шага для своего Hermes; автору другого агента — протокол: что Valet зовёт и чего ждёт.
+                    val ctx = LocalContext.current
+                    fun web(url: String) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                    Item(tr(R.string.hermes_own_hermes), tr(R.string.hermes_own_hermes_sub), icon = Ic.srv) { web("https://github.com/moznoazachem/valet/tree/main/server") }
+                    Item(tr(R.string.hermes_own_agent), tr(R.string.hermes_own_agent_sub), icon = Ic.book) { web("https://github.com/moznoazachem/valet/blob/main/docs/agent-protocol.md") }
                     Item(tr(R.string.hermes_pair_tg), tr(R.string.hermes_pair_tg_sub), icon = Ic.chat)
                     Item(tr(R.string.hermes_paste_invite), tr(R.string.hermes_paste_invite_sub), icon = Ic.paste) {
                         val inv = HermesBrain.parseInvite(clipboard.getText()?.text.orEmpty())

@@ -240,11 +240,15 @@
     <string name="hermes_will_server_sub">Опасное только после «Да»</string>
     <string name="hermes_will_phone">Пока нет: будильник и таймер ставит сам телефон</string>
     <string name="hermes_pair_h">Как подключить</string>
+    <string name="hermes_own_hermes">Подключить свой Hermes</string>
+    <string name="hermes_own_hermes_sub">Три шага: сервер, install.sh, приглашение</string>
+    <string name="hermes_own_agent">Подключить своего агента</string>
+    <string name="hermes_own_agent_sub">Должен поддерживать протокол Hermes API</string>
     <string name="hermes_pair_tg">Ссылка-приглашение</string>
     <string name="hermes_pair_tg_sub">На сервере: valet-devices.sh invite «имя телефона». Ссылку можно переслать себе в Telegram и открыть здесь</string>
     <string name="hermes_paste_invite">Вставить приглашение</string>
     <string name="hermes_paste_invite_sub">Ссылка скопирована, вставить из буфера</string>
-    <string name="hermes_paste_bad">В буфере нет приглашения. Скопируй ссылку valet://connect… целиком.</string>
+    <string name="hermes_paste_bad">В буфере нет приглашения. Скопируй ссылку-приглашение целиком: адрес страницы с ключом после # или вида valet://connect…</string>
         <string name="hermes_pair_addr">Ввести адрес и ключ</string>
     <string name="hermes_pair_addr_sub">Адрес вида https://hermes.example.ru и ключ телефона из приглашения</string>
     <string name="phone_screen">Экран</string>
