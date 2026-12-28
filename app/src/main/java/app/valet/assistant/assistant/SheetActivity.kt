@@ -15,7 +15,9 @@ import app.valet.assistant.App
 import app.valet.assistant.R
 import app.valet.assistant.app.MainActivity
 import app.valet.assistant.tr
+import app.valet.assistant.ui.RecUi
 import app.valet.assistant.ui.ValetTheme
+import android.view.KeyEvent
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
@@ -57,6 +59,27 @@ class SheetActivity : MainActivity() {
         val then = permThen; permThen = null
         then?.invoke(r.isNotEmpty() && r.values.all { it })
     }
+
+    /**
+     * Качелька громкости с включённым «Слушать сразу», пока лист открыт: нажатие начинает диктовку, пока идёт — отправляет;
+     * громкость в это время не меняется. Выключено, развёрнуто в приложение или строка разговора не показана (камера) —
+     * клавиши работают как обычно.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val talk = rockerTalk(keyCode)
+        if (talk != null) { if (event.repeatCount == 0) talk(); return true }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (rockerTalk(keyCode) != null) return true
+        return super.onKeyUp(keyCode, event)
+    }
+
+    /** Что делает качелька сейчас; null — обычная громкость. */
+    private fun rockerTalk(keyCode: Int): (() -> Unit)? =
+        if ((keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) && !expanded.value && !closing.value &&
+            App.instance.conversation.state.value.settings.listenOnCall) RecUi.rocker else null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

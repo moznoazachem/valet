@@ -96,6 +96,8 @@ private var autoSeen = 0
 object RecUi {
     enum class Phase { IDLE, LISTENING, PROCESSING }
     val phase = MutableStateFlow(Phase.IDLE)
+    /** Качелька громкости в листе: нажатие начинает диктовку без рук, пока идёт — отправляет. Ставит строка разговора (TalkRow), зовёт [app.valet.assistant.assistant.SheetActivity]. */
+    var rocker: (() -> Unit)? = null
 }
 
 /** Масштаб кнопки Писаря в строке ввода: круг 86 dp × 0,6 ≈ 52 dp, место под кольца — 72 dp. */

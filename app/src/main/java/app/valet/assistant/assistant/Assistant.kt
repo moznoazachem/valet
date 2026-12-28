@@ -161,6 +161,11 @@ class AssistSession(context: Context) : VoiceInteractionSession(context) {
             if (cur.primary == Primary.PHOTO && cur.accepts.photo &&
                 context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) Sheet.camera.value = true
             // Вызов только открывает окно. Запись начинает человек: зажал микрофон и говорит, как в мессенджере.
+            // Кроме «Слушать сразу» (Настройки → Как позвать Valet): вызов открывает окно уже слушающим.
+            // Не для разблокировки, не на блокировке, не без микрофона и голоса, не когда запись уже идёт.
+            if (src != "unlock" && settings.listenOnCall && !locked && !Sheet.camera.value && cur.accepts.voice &&
+                context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
+                app.voice.installed.value && !app.voice.recording.value) Sheet.autoListen.value++   // лист подхватит: TalkRow начинает запись без рук
         }
         if (Sheet.cameraAfterShow) {
             Sheet.cameraAfterShow = false
