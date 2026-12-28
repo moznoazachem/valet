@@ -421,7 +421,7 @@ class HermesBrain(
                 if (!url.isNullOrBlank() && !tok.isNullOrBlank() && !USER_INFO.containsMatchIn(url)) return HermesLink(url, tok)
             }
             if (scheme == "http" || scheme == "https") {
-                val fragment = t.substringAfter('#', "").trim().decode()
+                val fragment = t.substringAfter('#', "").trim().replace("+", "%2B").decode()   // в «#» плюс — это плюс, а не пробел
                 val path = tail.substringBefore('?').substringBefore('#')
                 if (path.endsWith("/connect") && fragment.isNotBlank()) return HermesLink("$scheme://$authority", fragment)
             }

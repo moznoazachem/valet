@@ -3,19 +3,24 @@ package app.valet.assistant.brain
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Ссылка-приглашение: страница у каждого своя (/valet/connect, у другого бота /vahter/connect), схема — тоже. */
+/** Ссылка-приглашение: страница у каждого своя (/valet/connect, у другого бота /mybot/connect), схема — тоже. */
 class InviteTest {
     private fun link(s: String) = HermesBrain.invite(s)
 
     @Test fun schemeLinkAnyScheme() {
         assertEquals(HermesLink("https://hermes.example.ru", "k1"), link("valet://connect?url=https%3A%2F%2Fhermes.example.ru&token=k1"))
-        assertEquals(HermesLink("https://hermes.example.ru", "k1"), link("vahter://connect?url=https%3A%2F%2Fhermes.example.ru%2F&token=k1"))
+        assertEquals(HermesLink("https://hermes.example.ru", "k1"), link("mybot://connect?url=https%3A%2F%2Fhermes.example.ru%2F&token=k1"))
     }
 
     @Test fun pageLinkAnyConnectPage() {
-        assertEquals(HermesLink("https://vahter.example.ru", "k2"), link("https://vahter.example.ru/vahter/connect#k2"))
+        assertEquals(HermesLink("https://bot.example.ru", "k2"), link("https://bot.example.ru/mybot/connect#k2"))
         assertEquals(HermesLink("https://hermes.example.ru", "k3"), link(" https://hermes.example.ru/valet/connect#k3\n"))
         assertEquals(HermesLink("https://hermes.example.ru:9443", "k4"), link("https://hermes.example.ru:9443/connect#k4"))
+    }
+
+    /** Плюс в ключе остаётся плюсом, а не превращается в пробел. */
+    @Test fun plusInKeyStays() {
+        assertEquals(HermesLink("https://hermes.example.ru", "a+b/c="), link("https://hermes.example.ru/valet/connect#a+b/c="))
     }
 
     @Test fun notAnInvite() {
