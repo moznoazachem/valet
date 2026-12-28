@@ -116,7 +116,7 @@ class ApiBrain(
         "timer_set" -> tr(R.string.brain_step_timer_set); "timer_stop" -> tr(R.string.brain_step_timer_off); "calendar_delete" -> tr(R.string.brain_step_cal_del); "calendar_query" -> tr(R.string.brain_step_cal_query); "calendar_add" -> tr(R.string.brain_step_cal_add)
         "torch_set" -> tr(R.string.reg_torch); "ringer_set" -> tr(R.string.reg_volume); "dnd_set" -> tr(R.string.phone_screen_dnd); "music_play" -> tr(R.string.brain_step_media)
         "location_get" -> tr(R.string.brain_step_location)
-        "web_read" -> tr(R.string.brain_step_web_read); "youtube_search" -> tr(R.string.brain_step_yt); "mail_search" -> tr(R.string.brain_step_mail); "chat_open" -> tr(R.string.brain_step_chat)
+        "web_read" -> tr(R.string.brain_step_web_read); "web_pictures" -> tr(R.string.brain_step_web_pics); "youtube_search" -> tr(R.string.brain_step_yt); "mail_search" -> tr(R.string.brain_step_mail); "chat_open" -> tr(R.string.brain_step_chat)
         "app_open" -> tr(R.string.brain_step_app_open); "app_list" -> tr(R.string.brain_step_app_list); "settings_open" -> tr(R.string.brain_step_settings_open)
         "call_dial" -> tr(R.string.brain_step_call); "message_draft" -> tr(R.string.brain_step_message)
         "photos_cloud_search" -> tr(R.string.brain_step_immich); "photos_search" -> tr(R.string.brain_step_photos)

@@ -104,6 +104,7 @@ class PhoneTools(
             """"from":{"type":"string","description":"First day YYYY-MM-DD"},"to":{"type":"string","description":"Last day YYYY-MM-DD, inclusive"},"lat":{"type":"number","description":"Latitude of the place centre"},"lon":{"type":"number","description":"Longitude of the place centre"},"radius_km":{"type":"number","description":"Radius that covers the whole place: a city is 30, an island or a region 100 to 300, a country more"},"album":{"type":"string","description":"Words from the album title, only if the person named an album"},"kind":{"type":"string","enum":["photo","video","any"]}"""),
         spec("web_search", tr(R.string.act_web_search_desc), """"query":{"type":"string","description":"Search query, short, as typed into a search engine"}""", "\"query\""),
         spec("web_read", tr(R.string.act_web_read_desc), """"url":{"type":"string","description":"Page address from web_search results"}""", "\"url\""),
+        spec("web_pictures", tr(R.string.act_web_pics_desc), """"query":{"type":"string","description":"What should be in the pictures, short, as typed into a search engine"}""", "\"query\""),
         spec("mail_search", tr(R.string.act_mail_desc), """"query":{"type":"string","description":"Gmail search query: key words and, where useful, operators from:, to:, subject:, has:attachment, newer_than:7d, after:2026/12/01, before:2026/12/31"}""", "\"query\""),
         spec("chat_open", tr(R.string.act_chat_desc), """"name":{"type":"string","description":"Chat or group name as the person said it, or the exact name from the list if the function returned one"},"app":{"type":"string","description":"Messenger, if the person named one: Telegram, WhatsApp"}""", "\"name\""),
         spec("youtube_search", tr(R.string.act_yt_desc), """"query":{"type":"string","description":"What to search for on YouTube"}""", "\"query\""),
@@ -166,7 +167,7 @@ class PhoneTools(
         return runCatching { run(name, a, policy) }.getOrElse { e -> err("failed", tr(R.string.act_failed, e.message ?: e.javaClass.simpleName)) }
     }
 
-    private val ASK_HERE = setOf("calendar_query", "torch_set", "reminder_list", "app_open", "app_list", "settings_open", "alarm_next", "timer_stop", "dnd_set", "web_search", "web_read", "youtube_search", "mail_search", "chat_open")
+    private val ASK_HERE = setOf("calendar_query", "torch_set", "reminder_list", "app_open", "app_list", "settings_open", "alarm_next", "timer_stop", "dnd_set", "web_search", "web_read", "web_pictures", "youtube_search", "mail_search", "chat_open")
     private val AFTER_WEB = setOf("chat_open", "mail_search", "app_open", "youtube_search", "settings_open")
     /** Названия приложений с экрана приложений, одной строкой. Только названия: ни пакетов, ни содержимого. */
     private fun appNames() = Phone.apps(context).map { it.label }.distinct().sorted().take(300).joinToString("; ")
@@ -511,6 +512,15 @@ class PhoneTools(
             val text = runCatching { Web.read(url) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; return err("read_failed", tr(R.string.act_web_read_failed)) }
             if (text.isBlank()) return err("empty", tr(R.string.act_web_read_failed))
             res(true) { put("note", tr(R.string.act_web_note)); put("text", text) }
+        }
+        "web_pictures" -> {
+            val q = a.str("query") ?: return err("no_query", tr(R.string.act_web_need_query))
+            val pics = runCatching { Web.pictures(q, app.valet.assistant.media.Attachments.brainDir(context)) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; return err("search_failed", tr(R.string.act_web_failed)) }
+            if (pics.isEmpty()) return err("nothing_found", tr(R.string.act_web_pics_nothing))
+            report(FeedItem.Files(0, images = pics.map { it.file.path }, captions = pics.associate { it.file.path to it.title + "\n" + it.site }))
+            // Названия страниц пришли из интернета: дальше в этом ходе действуют те же ограничения, что и после поиска.
+            found += pics.map { "picture:" + it.file.name }
+            res(true) { put("shown", pics.size); put("note", tr(R.string.act_web_pics_note)); put("titles", buildJsonArray { pics.forEach { p -> add(kotlinx.serialization.json.JsonPrimitive(p.title)) } }) }
         }
         "mail_search" -> {
             val q = a.str("query") ?: return err("no_query", tr(R.string.act_web_need_query))

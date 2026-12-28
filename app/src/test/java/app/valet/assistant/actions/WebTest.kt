@@ -33,4 +33,24 @@ class WebTest {
         listOf("127.0.0.1", "10.0.0.5", "192.168.1.1", "172.16.3.4", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:192.168.1.1", "192.0.0.4", "64:ff9b::c0a8:101").forEach { assertEquals(it, false, ip(it)) }
         listOf("8.8.8.8", "93.184.216.34", "2606:4700:4700::1111").forEach { assertEquals(it, true, ip(it)) }
     }
+
+    /** Главная картинка страницы: порядок атрибутов и кавычки у сайтов разные, «&amp;» в адресе раскрывается. */
+    @Test fun mainPicture() {
+        assertEquals("https://a.com/1.jpg?x=1&y=2", Web.mainPicture("""<head><meta property="og:image" content="https://a.com/1.jpg?x=1&amp;y=2"></head>"""))
+        assertEquals("/2.png", Web.mainPicture("""<meta content='/2.png' name='twitter:image'/>"""))
+        assertEquals("https://a.com/3.jpg", Web.mainPicture("""<meta property="og:image:width" content="1200"><meta property="og:image" content=""><meta property="og:image:secure_url" content="https://a.com/3.jpg">"""))
+        assertEquals(null, Web.mainPicture("""<meta property="og:title" content="og:image"><img src="x.jpg">"""))
+    }
+
+    /** Логотип на ровном фоне не фото; снимок с разными цветами остаётся. */
+    @Test fun logosAreSkipped() {
+        assertEquals(true, Web.flat(IntArray(100) { if (it < 80) 0xFF2446FF.toInt() else -1 }))
+        assertEquals(false, Web.flat(IntArray(256) { 0xFF000000.toInt() or (it shl 16) or (255 - it) }))
+    }
+
+    @Test fun commonsAnswer() {
+        val s = """{"query":{"pages":{"7":{"index":2,"title":"File:Second.jpg","imageinfo":[{"url":"https://u.org/2.jpg"}]},"9":{"index":1,"title":"File:First_photo.a.jpg","imageinfo":[{"thumburl":"https://u.org/t1.jpg","url":"https://u.org/1.jpg"}]},"5":{"title":"File:None.jpg"}}}}"""
+        assertEquals(listOf(Web.Hit("First photo.a", "https://u.org/t1.jpg", ""), Web.Hit("Second", "https://u.org/2.jpg", "")), Web.parseCommons(s))
+        assertEquals(emptyList<Web.Hit>(), Web.parseCommons("""{"batchcomplete":""}"""))
+    }
 }

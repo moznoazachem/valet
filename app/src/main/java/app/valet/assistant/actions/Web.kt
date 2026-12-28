@@ -2,7 +2,21 @@ package app.valet.assistant.actions
 
 import app.valet.assistant.core.Brains
 import app.valet.assistant.core.WebSearch
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,7 +83,104 @@ object Web {
     }
 
     /** Запасной путь: текст страницы без разметки, не длиннее [PAGE_CHARS]. Переадресации проходим сами: каждый новый адрес проверяется заново. */
-    private suspend fun fetchPage(url: String): String = withContext(Dispatchers.IO) {
+    private suspend fun fetchPage(url: String): String = get(url) { c ->
+        val type = c.contentType.orEmpty().lowercase()
+        if (!type.startsWith("text/") && !Regex("[/+](json|xml|xhtml)").containsMatchIn(type)) error("not_text")
+        val cs = Regex("charset=([\\w-]+)").find(type)?.groupValues?.get(1)?.let { runCatching { charset(it) }.getOrNull() } ?: Charsets.UTF_8
+        val bytes = capped(c.inputStream)
+        // Старые сайты называют кодировку только внутри страницы (windows-1251): смотрим в её начало.
+        val inPage = if ("charset=" in type) null else Regex("charset=[\"']?([\\w-]+)", RegexOption.IGNORE_CASE)
+            .find(String(bytes, 0, minOf(bytes.size, 2048), Charsets.ISO_8859_1))?.groupValues?.get(1)?.let { runCatching { charset(it) }.getOrNull() }
+        plain(bytes.toString(inPage ?: cs)).take(PAGE_CHARS)
+    }
+
+    /** Картинка из интернета: файл в кэше, название страницы и сайт. */
+    class Picture(val file: File, val title: String, val site: String)
+
+    /**
+     * Картинки по запросу, не больше [PICTURES]. Два источника сразу: главные картинки найденных страниц (`og:image`, та самая, что видна
+     * в превью ссылки) и Викисклад, открытый фотоархив: он выручает, когда поисковик отказал. Качает сам телефон, с теми же проверками
+     * адреса, что и при чтении страницы. Не вышло у одной, показываем остальные.
+     */
+    suspend fun pictures(query: String, dir: File): List<Picture> = coroutineScope {
+        val archive = async { quiet { commons(query) }.orEmpty().map { h -> async { quiet { save(h.url, h.title, "Wikimedia Commons", dir) } } }.awaitAll().filterNotNull() }
+        val pages = runCatching { search(query) }.onFailure { if (it is CancellationException) throw it }
+        val seen = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+        val own = pages.getOrDefault(emptyList()).map { h -> async { quiet {
+            val (page, img) = get(h.url) { c ->
+                if ("html" !in c.contentType.orEmpty().lowercase()) error("not_html")
+                c.url to mainPicture(capped(c.inputStream).toString(Charsets.UTF_8))
+            }
+            img?.let { URL(page, it).toString() }?.takeIf(seen::add)?.let { save(it, h.title, page.host.removePrefix("www."), dir) }
+        } } }.awaitAll().filterNotNull()
+        val all = (own + archive.await()).take(PICTURES)
+        if (all.isEmpty()) pages.getOrThrow()
+        all
+    }
+
+    /** Неудача одной картинки остальным не мешает; остановленный ход останавливается. */
+    private suspend fun <T> quiet(f: suspend () -> T?): T? =
+        try { withTimeoutOrNull(PICTURE_MS) { f() } } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+
+    /** Скачать картинку в [dir]. Мелочь и логотипы (почти вся площадь одного цвета) не берём: null. */
+    private suspend fun save(src: String, title: String, site: String, dir: File): Picture? {
+        val bytes = get(src) { c ->
+            if (c.contentType.orEmpty().lowercase().substringBefore(';').trim() !in PICTURE_TYPES) error("not_picture")
+            capped(c.inputStream, PICTURE_BYTES + 1)
+        }
+        if (bytes.size > PICTURE_BYTES) return null
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        val side = minOf(o.outWidth, o.outHeight)
+        if (side < PICTURE_SIDE) return null
+        val small = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(maxOf(1, side / 48)) }) ?: return null
+        val px = IntArray(small.width * small.height).also { small.getPixels(it, 0, small.width, 0, 0, small.width, small.height) }
+        if (flat(px)) return null
+        val f = File(dir.apply { mkdirs() }, "web-" + java.util.UUID.randomUUID() + ".jpg")
+        f.writeBytes(bytes)
+        return Picture(f, title, site)
+    }
+
+    /** Больше половины точек почти одного цвета: это логотип или заглушка, а не фото. */
+    internal fun flat(px: IntArray): Boolean =
+        px.isNotEmpty() && px.asList().groupingBy { (it shr 20 and 0xf) * 256 + (it shr 12 and 0xf) * 16 + (it shr 4 and 0xf) }.eachCount().values.max() * 2 > px.size
+
+    /** Фото из Викисклада по запросу: уменьшенная копия и название. Ключ не нужен. */
+    private suspend fun commons(query: String): List<Hit> {
+        // Архив бывает перегружен и отвечает «занят»: через секунду обычно уже отвечает.
+        repeat(2) { val s = askCommons(query); if ("\"error\"" !in s.take(40)) return parseCommons(s); delay(1200) }
+        return emptyList()
+    }
+
+    private suspend fun askCommons(query: String): String = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6" +
+        "&gsrlimit=$PICTURES&prop=imageinfo&iiprop=url&iiurlwidth=1280&gsrsearch=" + URLEncoder.encode("filetype:bitmap $query", "UTF-8")) { c -> capped(c.inputStream).toString(Charsets.UTF_8) }
+
+    internal fun parseCommons(s: String): List<Hit> = runCatching {
+        Json.parseToJsonElement(s).jsonObject["query"]!!.jsonObject["pages"]!!.jsonObject.values.map { it.jsonObject }
+            .sortedBy { it["index"]?.jsonPrimitive?.intOrNull ?: Int.MAX_VALUE }
+            .mapNotNull { o ->
+                val i = o["imageinfo"]?.jsonArray?.firstOrNull()?.jsonObject ?: return@mapNotNull null
+                val url = i["thumburl"]?.jsonPrimitive?.contentOrNull ?: i["url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                Hit(o["title"]?.jsonPrimitive?.contentOrNull.orEmpty().substringAfter(':').substringBeforeLast('.').replace('_', ' '), url, "")
+            }
+    }.getOrDefault(emptyList())
+
+    private const val PICTURES = 6
+    private const val PICTURE_MS = 15_000L
+    private const val PICTURE_BYTES = 8_000_000
+    private const val PICTURE_SIDE = 200
+    private val PICTURE_TYPES = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
+    private val META = Regex("<meta\\b[^>]{0,3000}>", RegexOption.IGNORE_CASE)
+    private val META_NAME = Regex("""\b(?:property|name)\s*=\s*["']?(og:image(?::secure_url|:url)?|twitter:image(?::src)?)["'\s/>]""", RegexOption.IGNORE_CASE)
+    private val META_CONTENT = Regex("""\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
+
+    /** Адрес главной картинки страницы или null. Порядок атрибутов в теге у сайтов разный. */
+    internal fun mainPicture(html: String): String? = META.findAll(html).firstNotNullOfOrNull { m ->
+        if (META_NAME.find(m.value) == null) null
+        else META_CONTENT.find(m.value)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }?.let { unescape(it).trim() }?.ifEmpty { null }
+    }
+
+    /** Обычный https-запрос наружу. */
+    private suspend fun <T> get(url: String, read: (HttpURLConnection) -> T): T = withContext(Dispatchers.IO) {
         var u = URL(url)
         repeat(4) {
             // Открытый http на телефоне запрещён: пробуем тот же адрес по https.
@@ -82,28 +193,23 @@ object Web {
             val stop = launch { try { awaitCancellation() } finally { c.disconnect() } }
             try {
                 c.instanceFollowRedirects = false; c.connectTimeout = 8000; c.readTimeout = 12000
-                c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept-Language", if (app.valet.assistant.isRu) "ru,en;q=0.8" else "en-US,en;q=0.9")
+                // Викисклад просит программы называть себя, а не притворяться браузером.
+                c.setRequestProperty("User-Agent", if (u.host.endsWith(".wikimedia.org")) "ValetAssistant/1.0 (Android)" else UA)
+                c.setRequestProperty("Accept-Language", if (app.valet.assistant.isRu) "ru,en;q=0.8" else "en-US,en;q=0.9")
                 val code = c.responseCode
                 if (code in 300..399) { u = URL(u, c.getHeaderField("Location") ?: error("http $code")); return@repeat }
                 if (code != 200) error("http $code")
-                val type = c.contentType.orEmpty().lowercase()
-                if (!type.startsWith("text/") && !Regex("[/+](json|xml|xhtml)").containsMatchIn(type)) error("not_text")
-                val cs = Regex("charset=([\\w-]+)").find(type)?.groupValues?.get(1)?.let { runCatching { charset(it) }.getOrNull() } ?: Charsets.UTF_8
-                val bytes = capped(c.inputStream)
-                // Старые сайты называют кодировку только внутри страницы (windows-1251): смотрим в её начало.
-                val inPage = if ("charset=" in type) null else Regex("charset=[\"']?([\\w-]+)", RegexOption.IGNORE_CASE)
-                    .find(String(bytes, 0, minOf(bytes.size, 2048), Charsets.ISO_8859_1))?.groupValues?.get(1)?.let { runCatching { charset(it) }.getOrNull() }
-                return@withContext plain(bytes.toString(inPage ?: cs)).take(PAGE_CHARS)
+                return@withContext read(c)
             } finally { stop.cancel(); c.disconnect() }
         }
         error("too_many_redirects")
     }
 
-    private fun capped(s: InputStream): ByteArray = s.use {
+    private fun capped(s: InputStream, limit: Int = PAGE_BYTES): ByteArray = s.use {
         val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(16_384)
         // Общий предел времени: сервер, который цедит по байту, не должен держать ход минутами.
         val until = System.nanoTime() + 20_000_000_000L
-        while (out.size() < PAGE_BYTES && System.nanoTime() < until) { val n = it.read(buf); if (n < 0) break; out.write(buf, 0, n) }
+        while (out.size() < limit && System.nanoTime() < until) { val n = it.read(buf); if (n < 0) break; out.write(buf, 0, n) }
         out.toByteArray()
     }
 

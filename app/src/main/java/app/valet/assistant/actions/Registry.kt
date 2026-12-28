@@ -64,7 +64,7 @@ object Registry {
             perms = listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.ACCESS_MEDIA_LOCATION),
             icon = Ic.image, sub = tr(R.string.reg_photos_sub)),
         Tool("photos.cloud", tr(R.string.reg_photos_cloud), tr(R.string.reg_group_phone), Policy.AUTO, listOf("photos_cloud_search"), icon = Ic.image, hidden = true),
-        Tool("web.search", tr(R.string.reg_web), tr(R.string.reg_group_apps), Policy.AUTO, listOf("web_search", "web_read"), safe = true, icon = Ic.lens, sub = tr(R.string.reg_web_sub, Web.sourceName())),
+        Tool("web.search", tr(R.string.reg_web), tr(R.string.reg_group_apps), Policy.AUTO, listOf("web_search", "web_read", "web_pictures"), safe = true, icon = Ic.lens, sub = tr(R.string.reg_web_sub, Web.sourceName())),
         Tool("mail.search", tr(R.string.reg_mail), tr(R.string.reg_group_apps), Policy.AUTO, listOf("mail_search"), icon = Ic.msg, sub = tr(R.string.reg_mail_sub)),
         Tool("chat.open", tr(R.string.reg_chat), tr(R.string.reg_group_apps), Policy.AUTO, listOf("chat_open"), icon = Ic.msg, sub = tr(R.string.reg_chat_sub)),
         Tool("app.open", tr(R.string.reg_app_open), tr(R.string.reg_group_apps), Policy.AUTO, listOf("app_open", "app_list", "settings_open", "youtube_search"), icon = Ic.apps, sub = tr(R.string.reg_app_sub)),
