@@ -55,6 +55,24 @@ import java.util.concurrent.atomic.AtomicLong
 /** 30 минут без дела: новый разговор режима, возврат к Ассистенту, а у Hermes — новая сессия. */
 private const val IDLE = 30 * 60_000L
 
+/** Сколько слов прошлого разговора напоминаем нейросети: каждое слово уходит с каждым вопросом и стоит денег. */
+private const val RECALL_ITEMS = 20
+private const val RECALL_CHARS = 6000
+private const val RECALL_ONE = 1500
+
+/** Прошлый разговор словами: реплики человека и ответы, последние, без картинок, писем и команд. Начинается с человека, кончается ответом. */
+internal fun recall(old: List<FeedItem>): List<app.valet.assistant.brain.ChatMsg> {
+    var left = RECALL_CHARS
+    val said = old.mapNotNull { i ->
+        when (i) {
+            is FeedItem.Me -> app.valet.assistant.brain.ChatMsg("user", (if (i.images.isNotEmpty()) "[photo] " else "") + i.text)
+            is FeedItem.Ai -> app.valet.assistant.brain.ChatMsg("assistant", i.text)
+            else -> null
+        }
+    }.map { it.copy(content = it.content.orEmpty().trim().take(RECALL_ONE)) }.filter { !it.content.isNullOrEmpty() }
+    return app.valet.assistant.brain.plainTalk(said.takeLast(RECALL_ITEMS).takeLastWhile { left -= it.content!!.length; left >= 0 }).dropLastWhile { it.role == "user" }
+}
+
 /**
  * Разговор: лента и история каждого режима, текущий режим, черновики поля, настройки.
  * Один на лист и приложение. Хранится на телефоне ([Store]).
@@ -130,7 +148,7 @@ class Conversation(
     /** Нажали «Ответ готов»: открыть режим с ответом. Ответ мог ждать дольше 30 минут — он не должен уйти под «Прошлый разговор». */
     fun openAnswer(id: String) { edit { it.copy(modeUse = it.modeUse + (id to System.currentTimeMillis())) }; selectMode(id) }
     /** В режиме что-то сказали или прислали — от этого считается «30 минут без дела» для его истории (просмотр не считается). */
-    /** Над новой репликой на экране пусто (всё — под «Прошлым разговором») — мозг тоже начинает с нуля: он знает то, что видно.
+    /** Над новой репликой только «Прошлый разговор»: история начинается с нуля, прошлое нейросеть узнаёт из ленты ([recall]).
      *  Проверка при каждой реплике, а не только в [freshen]: лист мог очиститься раньше (до 1.0.11 — без очистки истории). */
     private fun spoke(modeId: String) {
         freshen()
@@ -145,8 +163,8 @@ class Conversation(
      * «30 минут без дела» — чистый лист: у каждого режима, где с последнего использования прошло больше 30 минут,
      * старое уходит под «Прошлый разговор». Зовётся при каждом показе листа и приложения и при выборе режима — не только
      * при вызове кнопкой (раньше проверка жила в onShow сессии и открытие из уведомления или приложения её пропускало).
-     * Мозг начинает с чистого листа вместе с экраном: история режима для модели очищается, иначе старые
-     * невидимые фото заново уходили бы с каждым вопросом. Лента не стирается.
+     * История режима для модели очищается, иначе старые фото и вызовы команд заново уходили бы с каждым вопросом. Слова прошлого
+     * разговора нейросеть получает из ленты ([recall]), пока он на экране: стёрли его, забыла и она. Лента сама не стирается.
      */
     fun freshen(now: Long = System.currentTimeMillis()) = edit { s ->
         // отметок может не быть: старая переписка один раз уходит под «Прошлый разговор»
@@ -392,7 +410,10 @@ class Conversation(
     private fun toBrain(mode: Mode, clean: String, images: List<String>) {
         val userMsg = ChatMsg("user", clean.ifEmpty { null }, images = images)
         appendHistory(mode.id, userMsg)
-        val history = _state.value.saved.histories[mode.id].orEmpty()
+        // Прошлый разговор, пока он на экране, нейросеть тоже помнит. У Hermes своя память на сервере.
+        val saved = _state.value.saved
+        val before = if (mode.brain == Brains.hermes.id) emptyList() else recall(saved.feeds[mode.id].orEmpty().take(saved.fresh[mode.id] ?: 0))
+        val history = before + saved.histories[mode.id].orEmpty()
         // Hermes ещё отвечает — реплика вливается в идущий ход (как в Telegram); не вышло — новая задача.
         val active = _state.value.saved.hermesRuns[mode.id]
         val h = hermes()
