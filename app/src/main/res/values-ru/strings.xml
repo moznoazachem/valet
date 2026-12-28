@@ -599,7 +599,7 @@
     <string name="act_yt_desc">Найти видео в YouTube: открывает приложение YouTube сразу с результатами поиска. Для «найди на ютубе…», «включи видео про…».</string>
     <string name="act_yt_title">YouTube · %1$s</string>
     <string name="reg_web">Поиск в интернете</string>
-    <string name="reg_web_sub">Погода, новости, цены через DuckDuckGo</string>
+    <string name="reg_web_sub">Погода, новости, цены через %1$s</string>
     <string name="brain_step_web_read">Читаю страницу</string>
     <string name="brain_step_yt">Ищу в YouTube</string>
     <string name="brain_system_now">Сейчас: %1$s.</string>
