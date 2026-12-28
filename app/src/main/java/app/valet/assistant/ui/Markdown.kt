@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -46,7 +47,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.valet.assistant.App
 
-/** Простая разметка ответа: «# заголовок», «- пункт», «1. пункт», **жирный**, `код`, блоки ``` .
+/** Простая разметка ответа: «# заголовок», «- пункт», «1. пункт», **жирный**, *курсив*, `код`, блоки ``` .
  *  [onFirstLine] — середина первой буквы первой строки ответа, px от верха: по ней ставится точка реплики. */
 @Composable
 fun Markdown(text: String, onFirstLine: ((Float) -> Unit)? = null) {
@@ -58,8 +59,8 @@ fun Markdown(text: String, onFirstLine: ((Float) -> Unit)? = null) {
             'l' -> MdListLine(line, firstLine(first))
             'n' -> Text(mdInline(line), modifier = Modifier.padding(start = 4.dp), onTextLayout = firstLine(first))
             // код — без переноса, длинные строки листаются вбок внутри блока, лента не раздвигается
-            'c' -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF10182B)).horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 10.dp)) { Text(line, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Color(0xFFE3E8F6), softWrap = false, onTextLayout = firstLine(first, 10.dp)) }
+            'c' -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Ink.code).horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 10.dp)) { Text(line, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Ink.ink, softWrap = false, onTextLayout = firstLine(first, 10.dp)) }
             't' -> MdTable(line, firstLine(first, 7.dp))
             else -> Text(mdInline(line), onTextLayout = firstLine(first))
         }
@@ -92,6 +93,9 @@ private fun MdListLine(line: String, onFirstLine: ((TextLayoutResult) -> Unit)?)
         drawCircle(ink, radius = 2.5.dp.toPx(), center = Offset(-10.5.dp.toPx(), layout?.firstGlyphCenter() ?: 0f))
     })
 }
+
+/** *курсив*: звёздочки вплотную к словам внутри и не приклеены к буквам и цифрам снаружи: «5 * 3» и «5*3 и 4*2» остаются как есть. */
+private val ITALIC = Regex("""(?<![\p{L}\p{N}*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![\p{L}\p{N}*])""")
 
 /** «1. пункт», «1) пункт» */
 private val NUMBERED = Regex("""^\d+[.)] """)
@@ -191,6 +195,7 @@ internal fun mdInline(s: String): AnnotatedString = buildAnnotatedString {
             s.startsWith("🔗", i) && LINK_ICON.matchAt(s, i) != null -> { i += if (i + 2 < s.length && s[i + 2] == '️') 3 else 2; while (i < s.length && s[i] == ' ') i++ }
             s.startsWith("**", i) && s.indexOf("**", i + 2) > 0 -> { val e = s.indexOf("**", i + 2); withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(mdInline(s.substring(i + 2, e))) }; i = e + 2 }
             s[i] == '`' && s.indexOf('`', i + 1) > 0 -> { val e = s.indexOf('`', i + 1); withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Ink.chipBg)) { append(s.substring(i + 1, e)) }; i = e + 1 }
+            s[i] == '*' && ITALIC.matchAt(s, i) != null -> { val m = ITALIC.matchAt(s, i)!!; withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(mdInline(m.groupValues[1])) }; i += m.value.length }
             s[i] == '[' && MD_LINK.matchAt(s, i) != null -> { val m = MD_LINK.matchAt(s, i)!!; withLink(link(m.groupValues[2])) { append(mdInline(m.groupValues[1])) }; i += m.value.length }
             s[i] == '<' && ANGLE_LINK.matchAt(s, i) != null -> { val m = ANGLE_LINK.matchAt(s, i)!!; withLink(link(m.groupValues[1])) { append(m.groupValues[1]) }; i += m.value.length }
             s[i] == 'h' && BARE_LINK.matchAt(s, i) != null -> {
