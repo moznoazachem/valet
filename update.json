@@ -1,13 +1,13 @@
 {
-  "version": "26.12.4",
-  "versionCode": 261204,
+  "version": "26.12.5",
+  "versionCode": 261205,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.4/valet-26.12.4.apk",
-    "sha256": "97c70a29f9002b6d37b0a43b6ce50a0a14f6e43a1352f5c2606990d21a52872e",
-    "size": 44956303
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.5/valet-26.12.5.apk",
+    "sha256": "7f7ecec2bb749e9f654de10b905789e13bf156bbba5d90c01758f5441d3839e5",
+    "size": 44985147
   },
   "notes": {
-    "ru": "«Слушать сразу»: Valet начинает слушать, как только его позвали, а кнопка громкости начинает и отправляет запись (включается в настройках, «Как позвать Valet»). Свой сервер подключается по любой ссылке-приглашению. Новое окошко выбора в настройках, курсив и светлый блок кода в ответах.",
-    "en": "Listen at once: Valet listens as soon as you call it, and the volume key starts and sends the recording (turn it on in settings, How to call Valet). Your own server connects with any invite link. A new choice sheet in settings, italic and a light code block in answers."
+    "ru": "Ассистент показывает фото из интернета прямо в разговоре: «покажи, как выглядит капибара». Просьбы о видео открывают YouTube. Снимки, которые отправил ты, открываются на весь экран и листаются.",
+    "en": "The assistant shows photos from the internet right in the conversation: \"show me what a capybara looks like\". Requests for videos open YouTube. Photos you sent open full screen and can be swiped."
   }
 }
