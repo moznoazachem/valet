@@ -1,13 +1,13 @@
 {
-  "version": "26.12.5",
-  "versionCode": 261205,
+  "version": "26.12.6",
+  "versionCode": 261206,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.5/valet-26.12.5.apk",
-    "sha256": "7f7ecec2bb749e9f654de10b905789e13bf156bbba5d90c01758f5441d3839e5",
-    "size": 44985147
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.6/valet-26.12.6.apk",
+    "sha256": "23a7ebfebb5113cf0700ae1c95d5a900db669965059c7135b8cb63dbea3606fb",
+    "size": 44987247
   },
   "notes": {
-    "ru": "Ассистент показывает фото из интернета прямо в разговоре: «покажи, как выглядит капибара». Просьбы о видео открывают YouTube. Снимки, которые отправил ты, открываются на весь экран и листаются.",
-    "en": "The assistant shows photos from the internet right in the conversation: \"show me what a capybara looks like\". Requests for videos open YouTube. Photos you sent open full screen and can be swiped."
+    "ru": "Ассистент и другие агенты помнят прошлый разговор, пока он на экране: можно продолжить с того же места и после паузы. Сотрёшь прошлый разговор, забудут и они.",
+    "en": "The assistant and other agents remember the previous conversation while it is on the screen, so you can pick up where you left off after a pause. Delete it and they forget it too."
   }
 }
