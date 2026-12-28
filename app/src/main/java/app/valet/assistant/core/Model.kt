@@ -269,7 +269,8 @@ data class Settings(
     /** Помощник говорит о себе в женском роде. */
     val female: Boolean = false,
     /** Голосовой режим при вызове помощника сразу пишет — «Слушать сразу» (Как позвать Valet → Когда позвал). Только вызов — не уведомление и не возврат. */
-    val listenOnCall: Boolean = false,
+    // Имя в файле новое: под прежним у всех, кто уже пользуется Valet, записано true, и микрофон включился бы сам.
+    @kotlinx.serialization.SerialName("listenAtOnce") val listenOnCall: Boolean = false,
     /** Микрофон уже спрашивали системным окном: если доступа нет и объяснять уже нельзя — Android больше не спросит, ведём в настройки. */
     val micAsked: Boolean = false,
     /** Адрес сервера Hermes (https://…); ключ телефона — в Keystore ([Secrets], «key:hermes»). Пусто — Hermes не подключён. */

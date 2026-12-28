@@ -61,24 +61,25 @@ class SheetActivity : MainActivity() {
     }
 
     /**
-     * Качелька громкости — голос, пока лист открыт: нажатие начинает диктовку, пока идёт — отправляет; громкость в это время
-     * не меняется. Развёрнуто в приложение или строка разговора не показана (камера) — клавиши работают как обычно.
+     * Качелька громкости с включённым «Слушать сразу», пока лист открыт: нажатие начинает диктовку, пока идёт — отправляет;
+     * громкость в это время не меняется. Выключено, развёрнуто в приложение или строка разговора не показана (камера) —
+     * клавиши работают как обычно.
      */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        val rocker = RecUi.rocker
-        if (rocker(keyCode) && !expanded.value && !closing.value && rocker != null) {
-            if (event.repeatCount == 0) rocker()
-            return true
-        }
+        val talk = rockerTalk(keyCode)
+        if (talk != null) { if (event.repeatCount == 0) talk(); return true }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (rocker(keyCode) && !expanded.value && !closing.value && RecUi.rocker != null) return true
+        if (rockerTalk(keyCode) != null) return true
         return super.onKeyUp(keyCode, event)
     }
 
-    private fun rocker(keyCode: Int) = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+    /** Что делает качелька сейчас; null — обычная громкость. */
+    private fun rockerTalk(keyCode: Int): (() -> Unit)? =
+        if ((keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) && !expanded.value && !closing.value &&
+            App.instance.conversation.state.value.settings.listenOnCall) RecUi.rocker else null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

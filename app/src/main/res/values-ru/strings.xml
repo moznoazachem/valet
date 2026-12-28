@@ -119,7 +119,7 @@
     <string name="set_call_role_ok">Valet выбран помощником</string>
     <string name="call_behave_h">Когда позвал</string>
     <string name="call_listen">Слушать сразу</string>
-    <string name="call_listen_sub">Открыл кнопкой — Valet уже слушает. Качелька громкости — начать/отправить</string>
+    <string name="call_listen_sub">Позвал, и Valet уже слушает. Кнопка громкости начинает и отправляет запись</string>
     <string name="set_hot">Агенты</string>
     <string name="set_hot_note">Это кнопки над полем ввода в окне Valet: нажми, и отвечать будет этот агент.</string>
     <string name="set_open">Протестировать Valet</string>
