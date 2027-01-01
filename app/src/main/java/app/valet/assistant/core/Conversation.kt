@@ -65,7 +65,7 @@ internal fun recall(old: List<FeedItem>): List<app.valet.assistant.brain.ChatMsg
     var left = RECALL_CHARS
     val said = old.mapNotNull { i ->
         when (i) {
-            is FeedItem.Me -> app.valet.assistant.brain.ChatMsg("user", (if (i.images.isNotEmpty()) "[photo] " else "") + i.text)
+            is FeedItem.Me -> app.valet.assistant.brain.ChatMsg("user", (if (i.images.isNotEmpty()) "[photo] " else "") + (i.place?.let { "[location: $it] " } ?: "") + i.text)
             is FeedItem.Ai -> app.valet.assistant.brain.ChatMsg("assistant", i.text)
             else -> null
         }
@@ -84,7 +84,7 @@ internal fun elsewhere(feeds: Map<String, List<FeedItem>>, me: String, titles: M
     val said = feeds.filterKeys { it != me && it in titles }.flatMap { (id, f) -> f.map { id to it } }.sortedBy { it.second.id }.mapNotNull { (id, i) ->
         val who = titles[id].orEmpty()
         when (i) {
-            is FeedItem.Me -> ((if (i.images.isNotEmpty()) "[photo] " else "") + i.text).trim().takeIf { it.isNotEmpty() && i.status == null }?.let { "Person, to \"$who\": " + it.take(RECALL_ONE) }
+            is FeedItem.Me -> ((if (i.images.isNotEmpty()) "[photo] " else "") + (i.place?.let { "[location: $it] " } ?: "") + i.text).trim().takeIf { it.isNotEmpty() && i.status == null }?.let { "Person, to \"$who\": " + it.take(RECALL_ONE) }
             is FeedItem.Ai -> i.text.trim().takeIf { it.isNotEmpty() }?.let { "\"$who\": " + it.take(RECALL_ONE) }
             else -> null
         }
@@ -441,7 +441,7 @@ class Conversation(
      * Скрепка → «Геопозиция»: где сейчас телефон. В ленте «📍 адрес» и вопрос из поля, если был; нейросеть получает координаты и адрес.
      * Работает с любой нейросетью, и с той, у которой нет команд телефона (свой сервер).
      */
-    fun sendLocation() {
+    fun sendLocation(known: android.location.Location? = null, knownAddress: String? = null) {
         if (locked || locating) return
         val mode = _state.value.current
         val perms = listOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -451,19 +451,19 @@ class Conversation(
         _state.update { it.copy(drafts = it.drafts + (mode.id to "")) }
         spoke(mode.id)
         val meId = nextId()
-        push(mode.id, FeedItem.Me(meId, q, tr(R.string.conv_loc_via), status = tr(R.string.conv_loc_finding)))
+        push(mode.id, FeedItem.Me(meId, q, tr(R.string.conv_loc_via), status = tr(R.string.conv_loc_finding), geo = ""))
         scope.launch {
             try {
-                val l = Phone.location(context)
+                val l = known ?: Phone.location(context)
                 if (l == null) {
                     remove(mode.id, meId)
                     if (q.isNotEmpty() && _state.value.drafts[mode.id].isNullOrBlank()) _state.update { it.copy(drafts = it.drafts + (mode.id to q)) }
                     push(mode.id, FeedItem.Err(nextId(), tr(R.string.act_location_failed)))
                     return@launch
                 }
-                val addr = Phone.address(context, l)
+                val addr = knownAddress ?: Phone.address(context, l)
                 val point = String.format(java.util.Locale.US, "%.5f, %.5f", l.latitude, l.longitude)
-                replace(mode.id, meId) { (it as FeedItem.Me).copy(text = listOf("📍 " + (addr ?: point), q).filter { t -> t.isNotBlank() }.joinToString("\n"), status = null) }
+                replace(mode.id, meId) { (it as FeedItem.Me).copy(status = null, geo = point.replace(", ", ",") + "|" + addr.orEmpty().replace('|', ' ')) }
                 val now = _state.value.modes.firstOrNull { it.id == mode.id } ?: return@launch
                 toBrain(now, "[The person shared where they are now: $point" + (addr?.let { ", $it" } ?: "") + ", accuracy about ${l.accuracy.toInt()} m]" + (if (q.isNotEmpty()) "\n\n$q" else ""), emptyList())
             } finally { locating = false }

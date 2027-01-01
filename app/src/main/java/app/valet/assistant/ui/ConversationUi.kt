@@ -60,6 +60,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
@@ -247,6 +248,7 @@ private fun MeItem(item: FeedItem.Me, onCancel: (Long) -> Unit) {
                     if (item.text.isEmpty()) Text(tr(R.string.feed_add_question), fontSize = 11.5.sp, color = Ink.faint)
                 }
             }
+            if (item.geo != null) PlaceCard(item)
             if (item.text.isNotEmpty()) Column(
                 Modifier.widthIn(max = maxW).clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)).background(Ink.me).padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
@@ -254,6 +256,39 @@ private fun MeItem(item: FeedItem.Me, onCancel: (Long) -> Unit) {
                 Text(item.text, color = Ink.ink)
             }
         }
+    }
+}
+
+/** Присланная геопозиция: карточка с булавкой на условной карте, под ней адрес. Нажал, и место открывается в картах телефона. */
+@Composable
+private fun PlaceCard(item: FeedItem.Me) {
+    val ctx = LocalContext.current
+    val point = item.geo.orEmpty().substringBefore('|').split(',').mapNotNull { it.toDoubleOrNull() }.takeIf { it.size == 2 }
+    Column(Modifier.width(232.dp).clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)).background(Ink.me)
+        .let { m -> if (point != null) m.clickable(onClickLabel = tr(R.string.feed_open_map)) { app.valet.assistant.actions.Phone.openMap(ctx, point[0], point[1], item.place.orEmpty()) } else m }.padding(4.dp)) {
+        PlaceArt(Modifier.fillMaxWidth().height(104.dp))
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Text(item.place ?: item.status ?: tr(R.string.cmp_location), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = Ink.ink, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(tr(R.string.cmp_location), fontSize = 12.sp, color = Ink.soft)
+        }
+    }
+}
+
+/** Условная карта с булавкой посередине: настоящей карты в приложении нет, это только знак «место». */
+@Composable
+fun PlaceArt(modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFFEAF0F7)).drawBehind {
+        val w = size.width; val h = size.height
+        drawCircle(Color(0xFFD6ECD9), radius = h * .62f, center = Offset(w * .10f, h * .05f))
+        drawCircle(Color(0xFFCFE3FB), radius = h * .66f, center = Offset(w * .97f, h * 1.1f))
+        val road = Color.White
+        drawLine(road, Offset(-20f, h * .74f), Offset(w + 20f, h * .36f), 9.dp.toPx())
+        drawLine(road, Offset(w * .28f, -20f), Offset(w * .44f, h + 20f), 7.dp.toPx())
+        drawLine(road, Offset(w * .64f, -20f), Offset(w * .80f, h + 20f), 5.dp.toPx())
+        drawLine(road, Offset(-20f, h * .22f), Offset(w * .62f, h * .04f), 5.dp.toPx())
+        drawOval(Color(0x33000000), topLeft = Offset(w / 2 - 7.dp.toPx(), h / 2 - 2.5.dp.toPx()), size = androidx.compose.ui.geometry.Size(14.dp.toPx(), 5.dp.toPx()))
+    }, contentAlignment = Alignment.Center) {
+        Icon(painterResource(Ic.pin), null, Modifier.size(38.dp).offset(y = (-16).dp), tint = Ink.danger)
     }
 }
 

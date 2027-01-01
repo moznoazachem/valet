@@ -240,7 +240,7 @@ internal fun TalkRow(
         else -> LineMode.IDLE
     }
     // Геопозицию можно прислать любому агенту, кроме агентов сервисов: почте и камерам она ни к чему.
-    val onLocation: (() -> Unit)? = if (app.valet.assistant.core.Modes.service(state.mode)) null else ({ app.valet.assistant.App.instance.conversation.sendLocation() })
+    val onLocation: ((android.location.Location?, String?) -> Unit)? = if (app.valet.assistant.core.Modes.service(state.mode)) null else ({ l, a -> app.valet.assistant.App.instance.conversation.sendLocation(l, a) })
     val canAttach = !locked && (state.current.accepts.photo || onFile != null || onLocation != null)   // заблокирован: ни камеры, ни галереи
     // Запись идёт: насколько палец увели влево (отмена, как в мессенджерах).
     var slide by remember { mutableStateOf(0f) }

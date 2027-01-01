@@ -332,9 +332,13 @@ data class HermesRun(val id: String, val seq: Int = -1, val at: Long = 0)
 sealed interface FeedItem {
     val id: Long
 
-    /** Реплика пользователя. [via] — «голос», «клавиатура», «фото»… [images] — миниатюры (пути к файлам). */
+    /** Реплика пользователя. [via] — «голос», «клавиатура», «фото»… [images] — миниатюры (пути к файлам).
+     *  [geo] — человек прислал, где он: «широта,долгота|адрес»; пусто, пока место определяется. Рисуется карточкой с булавкой. */
     @Serializable
-    data class Me(override val id: Long, val text: String, val via: String, val images: List<String> = emptyList(), val status: String? = null) : FeedItem
+    data class Me(override val id: Long, val text: String, val via: String, val images: List<String> = emptyList(), val status: String? = null, val geo: String? = null) : FeedItem {
+        /** Адрес присланного места, а без адреса координаты. */
+        val place: String? get() = geo?.takeIf { it.isNotEmpty() }?.let { g -> g.substringAfter('|', "").ifBlank { g.substringBefore('|').replace(",", ", ") } }
+    }
 
     /** Ответ мозга. [done] = false, пока идёт поток. */
     @Serializable
