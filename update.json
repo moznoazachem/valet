@@ -1,13 +1,13 @@
 {
-  "version": "26.12.6",
-  "versionCode": 261206,
+  "version": "26.12.7",
+  "versionCode": 261207,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.6/valet-26.12.6.apk",
-    "sha256": "23a7ebfebb5113cf0700ae1c95d5a900db669965059c7135b8cb63dbea3606fb",
-    "size": 44987247
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.7/valet-26.12.7.apk",
+    "sha256": "00f245ab2a08bb199c741a0c68567927f3197609362e226c6e004c11309ff2d7",
+    "size": 45000167
   },
   "notes": {
-    "ru": "Ассистент и другие агенты помнят прошлый разговор, пока он на экране: можно продолжить с того же места и после паузы. Сотрёшь прошлый разговор, забудут и они.",
-    "en": "The assistant and other agents remember the previous conversation while it is on the screen, so you can pick up where you left off after a pause. Delete it and they forget it too."
+    "ru": "Агенты теперь ведут один общий разговор: переключился с Переводчика на Ассистента, и он знает, что ты присылал и что тебе ответили, пока переписка не стёрта. В скрепке появилась «Геопозиция»: можно прислать нейросети, где ты сейчас, например для прогноза ветра.",
+    "en": "Agents now share one conversation: switch from the Translator to the Assistant and it knows what you sent and what was answered, until you delete the conversation. The attach panel has a new Location button: send the AI where you are now, for a wind forecast for example."
   }
 }
