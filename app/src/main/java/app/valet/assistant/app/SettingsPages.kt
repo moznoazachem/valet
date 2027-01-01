@@ -194,9 +194,10 @@ fun SettingsPage(a: MainActivity, onDone: (() -> Unit)? = null) {
             })
         }
         val upd by Updates.state.collectAsState()
-        val newVer = (upd as? Updates.State.Available)?.r?.version
+        // Обновление есть, пока оно не установлено: и когда скачивается, и когда скачано, и когда скачать не вышло.
+        val newVer = when (val u = upd) { is Updates.State.Available -> u.r; is Updates.State.Downloading -> u.r; is Updates.State.ReadyToInstall -> u.r; is Updates.State.DownloadFailed -> u.r; else -> null }?.version
         Item(tr(R.string.set_about), if (newVer != null) tr(R.string.set_about_new, newVer) else tr(R.string.set_about_version, a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: ""),
-            icon = Ic.info, end = if (newVer != null) ({ Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.local)) }) else null) { a.go("about") }
+            icon = Ic.info, end = if (newVer != null) ({ Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.danger)) }) else null) { a.go("about") }
         }
     } }
     if (onDone != null) Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 22.dp)) {

@@ -64,7 +64,8 @@ object Updates {
     fun onAppResume(ctx: Context) {
         if (!enabled) return
         val last = prefs(ctx).getLong("checked", 0)
-        if (System.currentTimeMillis() - last > CHECK_EVERY_MS && state.value !is State.Downloading) checkNow(ctx)
+        // После перезапуска приложения найденное обновление не помним: спрашиваем заново, иначе красная точка пропала бы до завтра.
+        if ((System.currentTimeMillis() - last > CHECK_EVERY_MS || state.value is State.Unknown) && state.value !is State.Downloading) checkNow(ctx)
         // вернулись из «Установка неизвестных приложений» — продолжить установку
         (state.value as? State.ReadyToInstall)?.let { if (it.needsPermission && ctx.packageManager.canRequestPackageInstalls()) install(ctx) }
     }
