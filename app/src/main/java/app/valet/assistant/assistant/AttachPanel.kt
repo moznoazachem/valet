@@ -71,7 +71,7 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AttachPanel(photo: Boolean, onCamera: () -> Unit, onGallery: () -> Unit, onFile: (() -> Unit)?, onDismiss: () -> Unit) {
+internal fun AttachPanel(photo: Boolean, onCamera: () -> Unit, onGallery: () -> Unit, onFile: (() -> Unit)?, onLocation: (() -> Unit)?, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     fun allowed() = ctx.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED ||
         ctx.checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == PackageManager.PERMISSION_GRANTED
@@ -119,6 +119,7 @@ internal fun AttachPanel(photo: Boolean, onCamera: () -> Unit, onGallery: () -> 
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (photo) Link(tr(R.string.attach_all)) { close(onGallery) }
                 if (onFile != null) Link(tr(R.string.cmp_file)) { close(onFile) }
+                if (onLocation != null) Link(tr(R.string.cmp_location)) { close(onLocation) }
                 Spacer(Modifier.weight(1f))
                 if (picked.isNotEmpty()) Text(tr(R.string.attach_send, picked.size), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(Ink.accent).clickable {

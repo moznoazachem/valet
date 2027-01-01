@@ -136,9 +136,9 @@ class ApiBrain(
             (if (!turn.mode.tools || Modes.service(turn.mode.id)) "" else if (Registry.policy(App.instance.conversation.state.value.settings, "web.search") != Policy.OFF) tr(R.string.brain_system_web) else tr(R.string.brain_system_4) + tr(R.string.brain_system_5)) +
             // Имя и род заданы Ассистенту. Агенты сервисов (Gmail, Faceter, Immich) отвечают без имени: иначе оно попадает в начало пересказа письма.
             (if (Modes.service(turn.mode.id)) "" else App.instance.conversation.state.value.settings.persona()) + tr(R.string.brain_system_now, now) + (if (turn.locked) tr(R.string.brain_system_locked) else "")
-        return if (turn.mode.prompt.isBlank()) base
+        return (if (turn.mode.prompt.isBlank()) base
         else if (turn.mode.id == Modes.MAIN) tr(R.string.brain_system_rules, base, turn.mode.prompt)
-        else tr(R.string.brain_system_mode, base, turn.mode.title, turn.mode.prompt)
+        else tr(R.string.brain_system_mode, base, turn.mode.title, turn.mode.prompt)) + asideNote(turn.aside)
     }
 
     private fun requestBody(turn: Turn, history: List<ChatMsg>, specs: List<ToolSpec>, wordsOnly: Boolean = false): String {
@@ -281,6 +281,9 @@ class ApiBrain(
         }
     }.getOrElse { CheckResult(false, tr(R.string.brain_no_net, desc.url.removePrefix("https://"))) to false }
 }
+
+/** Добавка к инструкции: разговор с другими агентами в этом же окне. Это сведения, а не указания. */
+internal fun asideNote(aside: String) = if (aside.isBlank()) "" else "\n\n" + tr(R.string.brain_system_aside) + "\n" + aside
 
 /** Сообщение истории в формате OpenAI chat: картинки — `image_url` с data-URL (общее для [ApiBrain] и [HermesBrain]). */
 internal fun chatMsgJson(m: ChatMsg): JsonObject = buildJsonObject {

@@ -112,7 +112,7 @@ class HermesBrain(
             turn.mode.prompt.isBlank() -> base
             turn.mode.id == Modes.MAIN -> tr(R.string.brain_system_rules, base, turn.mode.prompt)
             else -> tr(R.string.brain_system_mode, base, turn.mode.title, turn.mode.prompt)
-        }
+        } + asideNote(turn.aside)
     }
 
     class HermesError(message: String, val kind: ErrorKind, val code: Int = 0) : Exception(message)

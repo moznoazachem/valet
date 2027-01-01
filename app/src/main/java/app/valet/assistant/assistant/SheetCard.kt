@@ -239,7 +239,9 @@ internal fun TalkRow(
         !online -> LineMode.OFFLINE
         else -> LineMode.IDLE
     }
-    val canAttach = !locked && (state.current.accepts.photo || onFile != null)   // заблокирован: ни камеры, ни галереи
+    // Геопозицию можно прислать любому агенту, кроме агентов сервисов: почте и камерам она ни к чему.
+    val onLocation: (() -> Unit)? = if (app.valet.assistant.core.Modes.service(state.mode)) null else ({ app.valet.assistant.App.instance.conversation.sendLocation() })
+    val canAttach = !locked && (state.current.accepts.photo || onFile != null || onLocation != null)   // заблокирован: ни камеры, ни галереи
     // Запись идёт: насколько палец увели влево (отмена, как в мессенджерах).
     var slide by remember { mutableStateOf(0f) }
     var held by remember { mutableStateOf(false) }
@@ -257,7 +259,7 @@ internal fun TalkRow(
         if (canAttach && !recording) Box {
             Side(Ic.clip, tr(R.string.cmp_attach)) { menu = true }
             // Панель как в мессенджере: последние снимки, первой плиткой камера, ниже вся галерея и файл.
-            if (menu) AttachPanel(state.current.accepts.photo, onCamera, onGallery, onFile) { menu = false }
+            if (menu) AttachPanel(state.current.accepts.photo, onCamera, onGallery, onFile, onLocation) { menu = false }
         } else if (recording) Spacer(Modifier.width(10.dp))
 
         Box(Modifier.weight(1f).padding(end = 8.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(Ink.page), contentAlignment = Alignment.CenterStart) {

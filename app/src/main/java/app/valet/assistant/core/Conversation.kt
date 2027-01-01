@@ -73,6 +73,33 @@ internal fun recall(old: List<FeedItem>): List<app.valet.assistant.brain.ChatMsg
     return app.valet.assistant.brain.plainTalk(said.takeLast(RECALL_ITEMS).takeLastWhile { left -= it.content!!.length; left >= 0 }).dropLastWhile { it.role == "user" }
 }
 
+/** Сколько последних фото, присланных другому агенту, новый агент получает вместе с вопросом. */
+private const val CARRY_PHOTOS = 4
+
+/**
+ * Окно одно, разговор в нём общий: что человек говорил другим агентам и что они ответили, по порядку, пока это на экране.
+ * Только слова, последние. Уходит в инструкцию нейросети, а не репликой: Переводчик иначе стал бы это переводить.
+ */
+internal fun elsewhere(feeds: Map<String, List<FeedItem>>, me: String, titles: Map<String, String>): String {
+    val said = feeds.filterKeys { it != me && it in titles }.flatMap { (id, f) -> f.map { id to it } }.sortedBy { it.second.id }.mapNotNull { (id, i) ->
+        val who = titles[id].orEmpty()
+        when (i) {
+            is FeedItem.Me -> ((if (i.images.isNotEmpty()) "[photo] " else "") + i.text).trim().takeIf { it.isNotEmpty() && i.status == null }?.let { "Person, to \"$who\": " + it.take(RECALL_ONE) }
+            is FeedItem.Ai -> i.text.trim().takeIf { it.isNotEmpty() }?.let { "\"$who\": " + it.take(RECALL_ONE) }
+            else -> null
+        }
+    }
+    var left = RECALL_CHARS
+    return said.takeLast(RECALL_ITEMS).takeLastWhile { left -= it.length; left >= 0 }.joinToString("\n")
+}
+
+/** Фото, которые человек прислал другим агентам после последнего слова этого: с новым вопросом их увидит и он. */
+internal fun carried(feeds: Map<String, List<FeedItem>>, me: String, known: Set<String>): List<String> {
+    val since = feeds[me].orEmpty().dropLastWhile { it is FeedItem.Me }.lastOrNull()?.id ?: 0L
+    return feeds.filterKeys { it != me && it in known }.values.flatten().filter { it is FeedItem.Me && it.id > since && it.status == null }
+        .sortedBy { it.id }.flatMap { (it as FeedItem.Me).images }.takeLast(CARRY_PHOTOS)
+}
+
 /**
  * Разговор: лента и история каждого режима, текущий режим, черновики поля, настройки.
  * Один на лист и приложение. Хранится на телефоне ([Store]).
@@ -407,7 +434,50 @@ class Conversation(
         }
     }
 
+    /** Идёт ли сейчас определение места (скрепка → «Геопозиция»): второе нажатие не шлёт вторую точку. */
+    private var locating = false
+
+    /**
+     * Скрепка → «Геопозиция»: где сейчас телефон. В ленте «📍 адрес» и вопрос из поля, если был; нейросеть получает координаты и адрес.
+     * Работает с любой нейросетью, и с той, у которой нет команд телефона (свой сервер).
+     */
+    fun sendLocation() {
+        if (locked || locating) return
+        val mode = _state.value.current
+        val perms = listOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION)
+        if (perms.none { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) { Launch.askPermissions(context, perms); return }
+        locating = true
+        val q = _state.value.draft.trim()
+        _state.update { it.copy(drafts = it.drafts + (mode.id to "")) }
+        spoke(mode.id)
+        val meId = nextId()
+        push(mode.id, FeedItem.Me(meId, q, tr(R.string.conv_loc_via), status = tr(R.string.conv_loc_finding)))
+        scope.launch {
+            try {
+                val l = Phone.location(context)
+                if (l == null) {
+                    remove(mode.id, meId)
+                    if (q.isNotEmpty() && _state.value.drafts[mode.id].isNullOrBlank()) _state.update { it.copy(drafts = it.drafts + (mode.id to q)) }
+                    push(mode.id, FeedItem.Err(nextId(), tr(R.string.act_location_failed)))
+                    return@launch
+                }
+                val addr = Phone.address(context, l)
+                val point = String.format(java.util.Locale.US, "%.5f, %.5f", l.latitude, l.longitude)
+                replace(mode.id, meId) { (it as FeedItem.Me).copy(text = listOf("📍 " + (addr ?: point), q).filter { t -> t.isNotBlank() }.joinToString("\n"), status = null) }
+                val now = _state.value.modes.firstOrNull { it.id == mode.id } ?: return@launch
+                toBrain(now, "[The person shared where they are now: $point" + (addr?.let { ", $it" } ?: "") + ", accuracy about ${l.accuracy.toInt()} m]" + (if (q.isNotEmpty()) "\n\n$q" else ""), emptyList())
+            } finally { locating = false }
+        }
+    }
+
     private fun toBrain(mode: Mode, clean: String, images: List<String>) {
+        // Разговор в окне общий: агент знает, что говорили другим агентам, пока это не стёрто. Фото, присланные другому агенту
+        // только что, уходят вместе с вопросом, если агент и его нейросеть умеют смотреть фото.
+        val feeds = _state.value.saved.feeds
+        val titles = _state.value.modes.associate { it.id to it.title }
+        val aside = elsewhere(feeds, mode.id, titles)
+        val extra = if (mode.accepts.photo && Brains.byId(mode.brain).vision) carried(feeds, mode.id, titles.keys).filter { it !in images && File(it).exists() } else emptyList()
+        @Suppress("NAME_SHADOWING") val images = extra + images
         val userMsg = ChatMsg("user", clean.ifEmpty { null }, images = images)
         appendHistory(mode.id, userMsg)
         // Прошлый разговор, пока он на экране, нейросеть тоже помнит. У Hermes своя память на сервере.
@@ -418,17 +488,17 @@ class Conversation(
         val active = _state.value.saved.hermesRuns[mode.id]
         val h = hermes()
         if (h != null && mode.brain == Brains.hermes.id && active != null && jobs[mode.id]?.isActive == true && images.isEmpty()) {
-            scope.launch { if (!h.steer(active.id, clean)) startTurn(mode, clean, history) }
+            scope.launch { if (!h.steer(active.id, clean)) startTurn(mode, clean, history, aside = aside) }
             return
         }
-        startTurn(mode, clean, history)
+        startTurn(mode, clean, history, aside = aside)
     }
 
-    private fun startTurn(mode: Mode, phrase: String, history: List<ChatMsg>, asMode: Mode = mode, locked: Boolean = false) {
+    private fun startTurn(mode: Mode, phrase: String, history: List<ChatMsg>, asMode: Mode = mode, locked: Boolean = false, aside: String = "") {
         val old = _state.value.saved.hermesRuns[mode.id]
         jobs[mode.id]?.cancel()
         if (old != null) { hermes()?.let { h -> scope.launch { h.stop(old.id) } }; edit { it.copy(hermesRuns = it.hermesRuns - mode.id) } }
-        run(mode, phrase, brainFor(mode).send(Turn(asMode, history, locked), toolHost(mode.id, phrase, locked)), keep = !locked)
+        run(mode, phrase, brainFor(mode).send(Turn(asMode, history, locked, aside = aside), toolHost(mode.id, phrase, locked)), keep = !locked)
     }
 
     /** Приложение запустили, а ходы Hermes не дочитаны (закрывали посреди ответа): дочитать с места, где остановились. */
