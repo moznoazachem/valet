@@ -1,13 +1,13 @@
 {
-  "version": "26.12.7",
-  "versionCode": 261207,
+  "version": "26.12.8",
+  "versionCode": 261208,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.7/valet-26.12.7.apk",
-    "sha256": "00f245ab2a08bb199c741a0c68567927f3197609362e226c6e004c11309ff2d7",
-    "size": 45000167
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.8/valet-26.12.8.apk",
+    "sha256": "e80e3fd02528229431302593a47995875a1fb904e9658d76aca91031e5ffc848",
+    "size": 45032631
   },
   "notes": {
-    "ru": "Агенты теперь ведут один общий разговор: переключился с Переводчика на Ассистента, и он знает, что ты присылал и что тебе ответили, пока переписка не стёрта. В скрепке появилась «Геопозиция»: можно прислать нейросети, где ты сейчас, например для прогноза ветра.",
-    "en": "Agents now share one conversation: switch from the Translator to the Assistant and it knows what you sent and what was answered, until you delete the conversation. The attach panel has a new Location button: send the AI where you are now, for a wind forecast for example."
+    "ru": "Скрепка стала как в мессенджере: вкладки «Фото», «Галерея», «Файл» и «Геопозиция». Геопозиция видна до отправки, а в разговоре показывается карточкой с булавкой, нажатие открывает карту. В настройках у строки «О программе» красная точка, пока есть неустановленное обновление.",
+    "en": "The attach panel now works like in a messenger: tabs for Photo, Gallery, File and Location. You see your location before sending it, and in the conversation it appears as a card with a pin that opens the map. In settings, About shows a red dot while an update is waiting."
   }
 }
