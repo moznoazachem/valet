@@ -1,13 +1,13 @@
 {
-  "version": "26.12.12",
-  "versionCode": 261212,
+  "version": "26.12.13",
+  "versionCode": 261213,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.12/valet-26.12.12.apk",
-    "sha256": "e92fd84938d2d43135eb904b07c41abb776b217189e8fe005d117895f04f899d",
-    "size": 45100519
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.13/valet-26.12.13.apk",
+    "sha256": "2a0af6c13d43eeeae0cafe84b46d9a937ef92e7a37af45536880b8435a55f132",
+    "size": 45106595
   },
   "notes": {
-    "ru": "Переводчик по ссылке на статью даёт пересказ и карточку «Читать перевод»: страница открывается на весь экран и переводится по мере прокрутки. Ассистент на ссылку без просьбы спросит, что с ней сделать. Скажи «скопируй в буфер», и последний ответ окажется в буфере. Скопированный текст больше не вставляется в мессенджеры жирным.",
-    "en": "Send the Translator a link to an article: it retells it and adds a Read the translation card, the page opens full screen and is translated as you scroll. The Assistant asks what to do with a link sent without a request. Say \"copy to clipboard\" and the last answer is copied. Copied text is no longer pasted bold into messengers."
+    "ru": "Карточка «Читать перевод» теперь стоит под ответом Переводчика, с подписанной кнопкой: нажми на неё или на саму строку. Можно просто сказать Переводчику «открой перевод». Исправлено: после обновления приложение больше не переходит на английский, если в настройках выбран русский.",
+    "en": "The Read the translation card now sits under the Translator's reply and has a labeled button: tap it or the row itself. You can also just tell the Translator \"open it\". Fixed: after an update the app no longer falls back to the phone language when another one is chosen in settings."
   }
 }
