@@ -160,6 +160,18 @@ object Rules {
         return if (h in 0..23 && min in 0..59) h to min else null
     }
 
+    /** «Скопируй», «сохрани в буфер», «copy it»: последний ответ кладётся в буфер обмена. Только короткая фраза целиком. */
+    fun isCopy(phrase: String): Boolean {
+        val w = phrase.lowercase().replace('ё', 'е').replace(Regex("[.,!?]"), " ").trim().replace(Regex("\\s+"), " ")
+        if (w.split(' ').size > 7) return false
+        val what = "( (это|его|ее|их|перевод|ответ|текст|все|сюда|мне|пожалуйста))*"
+        val it = "( (it|this|that|the translation|the answer|the text|the reply|everything))?"
+        return Regex("^(пожалуйста )?(с?копируй|скопировать|скопируем)$what( в буфер( обмена)?)?( пожалуйста)?$" +
+            "|^(пожалуйста )?(сохрани|сохраним|сохранить|положи|закинь|добавь|запиши|отправь)$what в буфер( обмена)?( пожалуйста)?$" +
+            "|^(please )?copy$it( (to|into) (the |my )?clipboard)?( please)?$" +
+            "|^(please )?(save|put)$it (to|in|into|on) (the |my )?clipboard( please)?$").matches(w)
+    }
+
     /** «Начни заново», «забудь разговор», «очисти чат» — стереть разговор режима (с подтверждением). */
     fun isRestart(phrase: String): Boolean {
         val w = phrase.lowercase().replace('ё', 'е').replace(Regex("[.,!?]"), " ").trim()

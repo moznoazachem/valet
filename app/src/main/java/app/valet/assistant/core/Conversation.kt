@@ -73,6 +73,11 @@ internal fun recall(old: List<FeedItem>): List<app.valet.assistant.brain.ChatMsg
     return app.valet.assistant.brain.plainTalk(said.takeLast(RECALL_ITEMS).takeLastWhile { left -= it.content!!.length; left >= 0 }).dropLastWhile { it.role == "user" }
 }
 
+/** Ответ для буфера обмена: без значков разметки (жирный, заголовки, код), сам текст и абзацы как были. */
+internal fun plainAnswer(md: String): String = md.lines().joinToString("\n") { l ->
+    l.replace(Regex("^\\s{0,3}#{1,6}\\s+"), "").replace(Regex("\\*\\*(.+?)\\*\\*"), "$1").replace(Regex("__(.+?)__"), "$1").replace(Regex("`([^`]+)`"), "$1")
+}.replace(Regex("(?m)^```.*$\\n?"), "").trim()
+
 /** Сколько последних фото, присланных другому агенту, новый агент получает вместе с вопросом. */
 private const val CARRY_PHOTOS = 4
 
@@ -401,6 +406,8 @@ class Conversation(
         if (echo) push(mode.id, FeedItem.Me(nextId(), clean, via))
         // «Начни заново» голосом или текстом — подтверждение, мозгу не уходит.
         if (Rules.isRestart(clean)) { askRestart(mode.id); return }
+        // «Скопируй в буфер»: последний ответ в окне, от любого агента, ложится в буфер обмена. Нейросети это не уходит.
+        if (Rules.isCopy(clean)) { copyLast(mode.id); return }
         if (mode.tools && !Modes.service(mode.id)) {
             // Составная фраза («будильник на 7 и таймер на минуту») — мозгу: он разложит на шаги.
             // Без сети — по частям локально; что не понято, честно сказать.
@@ -432,6 +439,15 @@ class Conversation(
                 toBrain(mode, tr(R.string.conv_file_for_hermes, name, path) + if (q.isNotBlank()) "\n\n$q" else "", emptyList())
             }, { e -> replace(mode.id, meId) { (it as FeedItem.Me).copy(via = tr(R.string.conv_file_failed, e.message ?: "")) } })
         }
+    }
+
+    private fun copyLast(modeId: String) {
+        val last = _state.value.saved.feeds.values.flatten().filterIsInstance<FeedItem.Ai>().filter { it.text.isNotBlank() }.maxByOrNull { it.id }
+        if (last == null) { push(modeId, FeedItem.Err(nextId(), tr(R.string.copy_nothing))); return }
+        val text = plainAnswer(last.text)
+        runCatching { context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Valet", text)) }
+            .fold({ push(modeId, FeedItem.Act(nextId(), "📋", tr(R.string.copy_done), text.replace('\n', ' ').take(80), state = "done")) },
+                { push(modeId, FeedItem.Err(nextId(), tr(R.string.copy_failed))) })
     }
 
     /** Идёт ли сейчас определение места (скрепка → «Геопозиция»): второе нажатие не шлёт вторую точку. */

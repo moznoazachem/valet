@@ -312,7 +312,7 @@ private fun AiItem(item: FeedItem.Ai) {
 /** Значок карточки — монохромный, как в настройках; незнакомый — как пришёл. */
 private fun actIcon(e: String): Int? = when (e) {
     "⏰" -> Ic.alarm; "⏱" -> Ic.timer; "📅" -> Ic.cal; "🔦" -> Ic.torch; "🔊" -> Ic.vol; "🌙" -> Ic.dnd; "🎵" -> Ic.music
-    "📍" -> Ic.pin; "📝" -> Ic.note; "📱" -> Ic.apps; "⚙️" -> Ic.gear; "📞" -> Ic.phone; "💬" -> Ic.msg; "🔒" -> Ic.lock; "🖼" -> Ic.image; "🔔" -> Ic.bell; "🧭" -> Ic.pin; "📖" -> Ic.book
+    "📍" -> Ic.pin; "📝" -> Ic.note; "📱" -> Ic.apps; "⚙️" -> Ic.gear; "📞" -> Ic.phone; "💬" -> Ic.msg; "🔒" -> Ic.lock; "🖼" -> Ic.image; "🔔" -> Ic.bell; "🧭" -> Ic.pin; "📖" -> Ic.book; "📋" -> Ic.paste
     "🎥" -> R.drawable.ic_faceter; "immich" -> R.drawable.ic_immich; "gmail" -> R.drawable.ic_gmail
     else -> null
 }

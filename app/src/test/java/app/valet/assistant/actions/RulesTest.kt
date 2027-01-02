@@ -65,4 +65,13 @@ class RulesTest {
         assertEquals(true, Rules.isRestart("Start over"))
         assertEquals(true, Rules.isCompound("set a timer for 5 minutes and turn on the torch"))
     }
+
+    /** «Скопируй в буфер»: только короткая просьба целиком, а не любая фраза со словом «копия». */
+    @Test fun copy() {
+        for (p in listOf("Скопируй", "скопируй это", "Сохраним его в буфер.", "сохрани перевод в буфер обмена", "копируй в буфер", "Copy it", "copy to clipboard", "save this to the clipboard", "please copy the translation"))
+            assertEquals(p, true, Rules.isCopy(p))
+        for (p in listOf("сохрани", "сохрани это в заметки", "скопируй файл на диск", "как скопировать текст на айфоне", "copy the file to the desktop", "save it"))
+            assertEquals(p, false, Rules.isCopy(p))
+        assertEquals("Заголовок\nжирный и код\n\nабзац", app.valet.assistant.core.plainAnswer("## Заголовок\n**жирный** и `код`\n\nабзац"))
+    }
 }
