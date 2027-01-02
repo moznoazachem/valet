@@ -220,6 +220,9 @@ class App : Application() {
         return if (res.isNotEmpty()) Result.success(res) else Result.failure(Exception(err ?: tr(R.string.improve_failed)))
     }
 
+    /** На какой язык переводить страницу, решают правила Переводчика (их пишет человек), а не язык приложения. Правил нет: на язык приложения. */
+    private fun readerSystem(rules: String) = if (rules.isBlank()) tr(R.string.reader_system) else tr(R.string.reader_system_rules, rules.take(2000))
+
     /** Перевод одного куска страницы для чтения: разовая просьба со своей инструкцией, без команд и без памяти разговора. */
     suspend fun translatePart(text: String): Result<String> {
         val d = Brains.api
@@ -229,7 +232,7 @@ class App : Application() {
             override fun specs(mode: Mode) = emptyList<app.valet.assistant.brain.ToolSpec>()
             override suspend fun call(name: String, argumentsJson: String) = ""
         }
-        val turn = app.valet.assistant.brain.Turn(Modes.builtin.first().copy(tools = false, prompt = ""), listOf(ChatMsg("user", text)), system = tr(R.string.reader_system))
+        val turn = app.valet.assistant.brain.Turn(Modes.builtin.first().copy(tools = false, prompt = ""), listOf(ChatMsg("user", text)), system = readerSystem(conversation.state.value.modes.firstOrNull { it.id == "translate" }?.prompt.orEmpty()))
         apiBrain(d).send(turn, none).collect { e ->
             when (e) { is app.valet.assistant.brain.BrainEvent.Delta -> out.append(e.text); is app.valet.assistant.brain.BrainEvent.Error -> err = e.text; else -> {} }
         }
