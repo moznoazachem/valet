@@ -63,6 +63,30 @@ fun ValetTheme(content: @Composable () -> Unit) {
             error = Ink.danger,
         ),
         typography = t.copy(bodyLarge = BaseText, bodyMedium = BaseText, bodySmall = BaseText.copy(fontSize = 13.sp)),
-        content = content,
-    )
+    ) { PlainCopy(content) }
+}
+
+/**
+ * Выделил текст и нажал «Копировать»: в буфер уходит простой текст, без оформления. Иначе вместе с ним копируются шрифт и
+ * жирность, и Telegram вставляет ответ жирным, а не как набранный рукой.
+ */
+@Suppress("DEPRECATION")
+@Composable
+private fun PlainCopy(content: @Composable () -> Unit) {
+    fun plain(e: androidx.compose.ui.platform.ClipEntry?) = e?.let { c ->
+        val d = c.clipData
+        androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText("", (0 until d.itemCount).joinToString("\n") { d.getItemAt(it).text?.toString().orEmpty() }))
+    }
+    val real = androidx.compose.ui.platform.LocalClipboard.current
+    val now = androidx.compose.runtime.remember(real) { object : androidx.compose.ui.platform.Clipboard {
+        override val nativeClipboard get() = real.nativeClipboard
+        override suspend fun getClipEntry() = real.getClipEntry()
+        override suspend fun setClipEntry(clipEntry: androidx.compose.ui.platform.ClipEntry?) = real.setClipEntry(plain(clipEntry))
+    } }
+    val old = androidx.compose.ui.platform.LocalClipboardManager.current
+    val before = androidx.compose.runtime.remember(old) { object : androidx.compose.ui.platform.ClipboardManager by old {
+        override fun setText(annotatedString: androidx.compose.ui.text.AnnotatedString) = old.setText(androidx.compose.ui.text.AnnotatedString(annotatedString.text))
+        override fun setClip(clipEntry: androidx.compose.ui.platform.ClipEntry?) = old.setClip(plain(clipEntry))
+    } }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalClipboard provides now, androidx.compose.ui.platform.LocalClipboardManager provides before, content = content)
 }
