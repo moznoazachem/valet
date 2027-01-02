@@ -72,7 +72,7 @@
     <string name="mode_translator">Translator</string>
     <string name="mode_translator_empty">I\'ll translate speech, signs, menus</string>
     <string name="mode_translator_ph">What to translate?</string>
-    <string name="mode_translator_prompt">Translate from other languages into English, and from English into Chinese with pinyin. Be brief, no introductions. If the person sends a link, open the page and answer in two parts: first a short retelling of what it is about, in the language you translate into, then the full translation of the page text. Do not save this to memory.</string>
+    <string name="mode_translator_prompt">Translate from other languages into English, and from English into Chinese with pinyin. Be brief, no introductions. If the person sends a link, open the page and retell briefly what it is about, in the language you translate into. Do not translate the whole page unless asked. Do not save this to memory.</string>
     <string name="mode_whatsthis">What is this?</string>
     <string name="mode_whatsthis_empty">Take a photo and I\'ll explain what it is</string>
     <string name="mode_whatsthis_ph">Question about the photo</string>
