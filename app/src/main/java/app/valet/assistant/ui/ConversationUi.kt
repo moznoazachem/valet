@@ -362,9 +362,11 @@ private fun ActItem(item: FeedItem.Act, onAct: (FeedItem.Act, Boolean) -> Unit) 
     val on = item.title in app.valet.assistant.trBoth(R.string.conv_torch_on) || item.title in app.valet.assistant.trBoth(R.string.act_dnd_on)
     val rang = item.countdown && item.at != null && now >= item.at && now - item.at < 15 * 60_000
     var menu by remember { mutableStateOf(false) }
+    // Карточка «Читать перевод»: кнопка с надписью, а не значок, и нажимается вся строка. Значок «открыть» тут не находили.
+    val reads = item.action?.startsWith("read:") == true && live
     // Спокойная строка без плашки: значок, надпись и, если есть что открыть, кнопка справа.
     Row(Modifier.fillMaxWidth().alpha(if (item.state == "undone") .55f else 1f)
-        .combinedClickable(interactionSource = null, indication = null, onClick = {}, onLongClick = { if (item.undo != null && live && !toggle) menu = true })
+        .combinedClickable(interactionSource = null, indication = null, onClick = { if (reads) onAct(item, false) }, onLongClick = { if (item.undo != null && live && !toggle) menu = true })
         .padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         // Найденные снимки лежат стопкой: верхний ровно, два под ним чуть повёрнуты.
         if (item.thumbs.isNotEmpty()) Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
@@ -396,6 +398,8 @@ private fun ActItem(item: FeedItem.Act, onAct: (FeedItem.Act, Boolean) -> Unit) 
             granted -> Led(Ink.okDot, modifier = Modifier.padding(horizontal = 10.dp))
             fail || asks ->
                 item.button?.let { b -> Text(b, color = Ink.localD, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.clickable { onAct(item, false) }.padding(horizontal = 2.dp, vertical = 4.dp)) }
+            reads -> Text(item.button ?: tr(R.string.reader_open), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(Ink.accent).clickable { onAct(item, false) }.padding(horizontal = 12.dp, vertical = 7.dp))
             item.action != null && live -> roundBtn(Ic.openext, item.button ?: tr(R.string.ui_open)) { onAct(item, false) }
         }
         DropdownMenu(menu, { menu = false }, containerColor = Ink.surf, shape = RoundedCornerShape(16.dp)) {

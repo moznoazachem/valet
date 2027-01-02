@@ -408,6 +408,11 @@ class Conversation(
         if (Rules.isRestart(clean)) { askRestart(mode.id); return }
         // «Скопируй в буфер»: последний ответ в окне, от любого агента, ложится в буфер обмена. Нейросети это не уходит.
         if (Rules.isCopy(clean)) { copyLast(mode.id); return }
+        // У Переводчика «открой», «открой перевод», «покажи всё»: открываем страницу с переводом последней статьи. Карточки нет: решит нейросеть.
+        if (mode.id == TRANSLATOR && Rules.isOpenPage(clean)) {
+            val card = _state.value.saved.feeds[mode.id].orEmpty().lastOrNull { it is FeedItem.Act && it.action?.startsWith("read:") == true } as? FeedItem.Act
+            if (card != null && Launch.read(context, card.action!!.removePrefix("read:"), card.title).isSuccess) return
+        }
         if (mode.tools && !Modes.service(mode.id)) {
             // Составная фраза («будильник на 7 и таймер на минуту») — мозгу: он разложит на шаги.
             // Без сети — по частям локально; что не понято, честно сказать.

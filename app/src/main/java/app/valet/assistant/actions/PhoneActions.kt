@@ -172,6 +172,14 @@ object Rules {
             "|^(please )?(save|put)$it (to|in|into|on) (the |my )?clipboard( please)?$").matches(w)
     }
 
+    /** «Открой», «открой перевод», «покажи всю страницу», «open it»: у Переводчика это значит открыть страницу с переводом. Только короткая фраза целиком. */
+    fun isOpenPage(phrase: String): Boolean {
+        val w = phrase.lowercase().replace('ё', 'е').replace(Regex("[.,!?]"), " ").trim().replace(Regex("\\s+"), " ")
+        if (w.split(' ').size > 7) return false
+        return Regex("^(ну )?(давай )?(ну )?(пожалуйста )?(открой|открывай|открыть|откроем|покажи|показать|давай)( (мне|ее|его|это|эту|все|всю|весь|страницу|страничку|статью|перевод|полный|полностью|целиком|пожалуйста))*$" +
+            "|^(please )?(open|show)( (me|it|this|that|the|page|article|translation|full|whole|everything|all))*( please)?$").matches(w)
+    }
+
     /** «Начни заново», «забудь разговор», «очисти чат» — стереть разговор режима (с подтверждением). */
     fun isRestart(phrase: String): Boolean {
         val w = phrase.lowercase().replace('ё', 'е').replace(Regex("[.,!?]"), " ").trim()

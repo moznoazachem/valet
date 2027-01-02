@@ -74,4 +74,12 @@ class RulesTest {
             assertEquals(p, false, Rules.isCopy(p))
         assertEquals("Заголовок\nжирный и код\n\nабзац", app.valet.assistant.core.plainAnswer("## Заголовок\n**жирный** и `код`\n\nабзац"))
     }
+
+    /** «Открой перевод» у Переводчика: короткая просьба целиком. */
+    @Test fun openPage() {
+        for (p in listOf("Открой", "ну открой все", "Давай, открой её", "открой перевод", "покажи всю страницу", "открой полный перевод", "Open it", "show the full translation"))
+            assertEquals(p, true, Rules.isOpenPage(p))
+        for (p in listOf("открой телеграм", "покажи погоду", "как открыть счет в банке", "open the door", "переведи открой"))
+            assertEquals(p, false, Rules.isOpenPage(p))
+    }
 }
