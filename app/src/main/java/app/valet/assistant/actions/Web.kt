@@ -44,6 +44,39 @@ object Web {
         WebSearch.DEEPSEEK_API -> DeepSeekWeb.search(query)
         WebSearch.DUCKDUCKGO_HTML -> duckDuckGo(query)
     }
+    /** Страница целиком для чтения с переводом: текст с абзацами, до [ARTICLE_CHARS] знаков. */
+    suspend fun article(url: String): String = when (Brains.api.webSearch) {
+        // Сервис нейросети страницу не отдал: читаем её сами. Ссылку прислал человек, так что ходить по ней напрямую можно.
+        WebSearch.DEEPSEEK_API -> runCatching { DeepSeekWeb.read(url, ARTICLE_CHARS) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; "" }
+            .ifBlank { fetchPage(url, ARTICLE_CHARS, paragraphs = true) }
+        WebSearch.DUCKDUCKGO_HTML -> fetchPage(url, ARTICLE_CHARS, paragraphs = true)
+    }
+    const val ARTICLE_CHARS = 120_000
+    private val BREAKS = Regex("</(p|div|h[1-6]|li|tr|blockquote|section|article|ul|ol)\\s*>|<br\\s*/?>", RegexOption.IGNORE_CASE)
+    /** Текст без разметки, но с абзацами: конец абзаца, заголовка, пункта списка становится пустой строкой. */
+    internal fun paragraphs(html: String): String =
+        plain(html.replace(BREAKS) { it.value + "\u0001" }).split('\u0001').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n\n")
+
+    /**
+     * Текст статьи со страницы: берём только её тело (article, а без него main), чтобы меню сайта не попало в перевод,
+     * и отрезаем короткие строки до первого и после последнего настоящего абзаца (рубрики, «читайте также», кнопки).
+     */
+    private val QUOTES = mapOf("&rdquo;" to "”", "&ldquo;" to "“", "&rsquo;" to "’", "&lsquo;" to "‘", "&ndash;" to "–", "&mdash;" to "—", "&hellip;" to "…", "&nbsp;" to " ")
+    internal fun articleText(html: String): String {
+        fun inside(tag: String): String? {
+            val a = html.indexOf("<$tag", ignoreCase = true); val b = html.lastIndexOf("</$tag>", ignoreCase = true)
+            return if (a >= 0 && b > a) html.substring(a, b) else null
+        }
+        val all = paragraphs(inside("article") ?: inside("main") ?: html).split("\n\n").map { p -> QUOTES.entries.fold(unescape(p)) { s, (k, v) -> s.replace(k, v) } }
+        val first = all.indexOfFirst { it.length >= 100 }
+        if (first < 0) return all.joinToString("\n\n")
+        // Четыре коротких строки подряд после начала статьи: это уже список других новостей, а не подзаголовки.
+        var end = all.size; var short = 0
+        for (i in first until all.size) { if (all[i].length < 100) { if (++short == 4) { end = i - 3; break } } else short = 0 }
+        val body = all.subList(first, end)
+        return body.subList(0, body.indexOfLast { it.length >= 100 } + 1).joinToString("\n\n")
+    }
+
     suspend fun read(url: String): String = when (Brains.api.webSearch) {
         WebSearch.DEEPSEEK_API -> DeepSeekWeb.read(url)
         WebSearch.DUCKDUCKGO_HTML -> fetchPage(url)
@@ -83,7 +116,7 @@ object Web {
     }
 
     /** Запасной путь: текст страницы без разметки, не длиннее [PAGE_CHARS]. Переадресации проходим сами: каждый новый адрес проверяется заново. */
-    private suspend fun fetchPage(url: String): String = get(url) { c ->
+    private suspend fun fetchPage(url: String, limit: Int = PAGE_CHARS, paragraphs: Boolean = false): String = get(url) { c ->
         val type = c.contentType.orEmpty().lowercase()
         if (!type.startsWith("text/") && !Regex("[/+](json|xml|xhtml)").containsMatchIn(type)) error("not_text")
         val cs = Regex("charset=([\\w-]+)").find(type)?.groupValues?.get(1)?.let { runCatching { charset(it) }.getOrNull() } ?: Charsets.UTF_8
@@ -91,7 +124,7 @@ object Web {
         // Старые сайты называют кодировку только внутри страницы (windows-1251): смотрим в её начало.
         val inPage = if ("charset=" in type) null else Regex("charset=[\"']?([\\w-]+)", RegexOption.IGNORE_CASE)
             .find(String(bytes, 0, minOf(bytes.size, 2048), Charsets.ISO_8859_1))?.groupValues?.get(1)?.let { runCatching { charset(it) }.getOrNull() }
-        plain(bytes.toString(inPage ?: cs)).take(PAGE_CHARS)
+        bytes.toString(inPage ?: cs).let { if (paragraphs) articleText(it) else plain(it) }.take(limit)
     }
 
     /** Картинка из интернета: файл в кэше, название страницы и сайт. */

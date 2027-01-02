@@ -552,6 +552,7 @@ class Conversation(
             onLocked = { what -> askUnlock(modeId, phrase, what) },
             startedLocked = startedLocked,
             // Ссылки из последних реплик человека в окне, у любого агента: разговор общий.
+            reader = modeId == TRANSLATOR,
             said = { phrase + "\n" + _state.value.saved.feeds.values.flatten().filterIsInstance<FeedItem.Me>().sortedBy { it.id }.takeLast(12).joinToString("\n") { it.text } },
         )
     }
@@ -932,6 +933,7 @@ class Conversation(
             "rem" -> Reminders.remove(context, parts[1].toInt())
             "faceter" -> Launch.faceter(context, a.removePrefix("faceter:")).isSuccess
             "url" -> Launch.activity(context, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(a.removePrefix("url:")))).isSuccess
+            "read" -> Launch.read(context, a.removePrefix("read:"), item.title).isSuccess
             "photo" -> Launch.openMedia(context, a.removePrefix("photo:")).isSuccess
             "map" -> P.openMap(context, parts[1].toDouble(), parts[2].toDouble(), parts.drop(3).joinToString(":")).isSuccess
             "cal" -> if (parts[1] == "open") P.openEvent(context, parts[2].toLong()).isSuccess else P.deleteEvent(context, parts[2].toLong()).isSuccess

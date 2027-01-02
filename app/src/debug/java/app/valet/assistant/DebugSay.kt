@@ -13,6 +13,8 @@ class DebugSay : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val conv = App.instance.conversation
         intent.getStringExtra("brain")?.let { conv.setBrain(conv.state.value.mode, it) }
+        // Открыть страницу для чтения с переводом: --es read 'https://…' --es title 'Заголовок'
+        intent.getStringExtra("read")?.let { app.valet.assistant.actions.Launch.read(context, it, intent.getStringExtra("title").orEmpty()); return }
         val text = intent.getStringExtra("text") ?: return
         conv.send(text, "клавиатура")
     }

@@ -30,7 +30,7 @@ object DeepSeekWeb {
         call("search", buildJsonObject { put("query", query); put("count", RESULTS) }).let { parseHits(it.toString()) }
 
     /** Страница текстом в Markdown, не длиннее [Web.PAGE_CHARS]. */
-    suspend fun read(url: String): String = call("fetch", buildJsonObject { put("url", url) }).let { parsePage(it.toString()) }
+    suspend fun read(url: String, limit: Int = Web.PAGE_CHARS): String = call("fetch", buildJsonObject { put("url", url) }).let { parsePage(it.toString(), limit) }
 
     /** Сервис — тот же адрес, что у мозга, тем же ключом; нет ключа — мозг не подключён, поиска тоже нет. */
     private fun tools() = Brains.api.url.trimEnd('/').let { if (it.endsWith("/v1")) it.dropLast(3) else it } + "/v1/tools"
@@ -62,10 +62,10 @@ object DeepSeekWeb {
     }.getOrDefault(emptyList())
 
     /** Заголовок страницы — заголовком Markdown, дальше текст страницы. */
-    internal fun parsePage(s: String): String = runCatching {
+    internal fun parsePage(s: String, limit: Int = Web.PAGE_CHARS): String = runCatching {
         val o = json.parseToJsonElement(s) as? JsonObject
         listOfNotNull(o.text("title")?.takeIf { it.isNotBlank() }?.let { "# $it" }, o.text("content")).joinToString("\n\n")
-    }.getOrDefault("").take(Web.PAGE_CHARS)
+    }.getOrDefault("").take(limit)
 
     private fun JsonObject?.text(k: String): String? = (this?.get(k) as? JsonPrimitive)?.contentOrNull
     private const val RESULTS = 6

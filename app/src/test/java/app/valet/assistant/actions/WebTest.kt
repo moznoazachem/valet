@@ -59,4 +59,15 @@ class WebTest {
         org.junit.Assert.assertEquals(listOf("https://www.kickoff.com/news/a-b", "http://x.io/p?q=1"),
             linksIn("глянь https://www.kickoff.com/news/a-b. и (http://x.io/p?q=1) тоже, а ftp://no не надо"))
     }
+
+    /** Страница для чтения: абзацы сохраняются, длинный текст режется на куски по абзацам и ничего не теряет. */
+    @org.junit.Test fun readerText() {
+        org.junit.Assert.assertEquals("Title\n\nFirst line second\n\nItem", Web.paragraphs("<h1>Title</h1><script>x()</script><p>First line<br>second</p><ul><li>Item</li></ul>".replace("<br>", " ")))
+        val text = (1..40).joinToString("\n\n") { "Paragraph $it. " + "word ".repeat(60).trim() + "." }
+        val parts = app.valet.assistant.media.readerParts(text, 1000)
+        org.junit.Assert.assertTrue(parts.size > 5 && parts.all { it.length <= 1400 })
+        org.junit.Assert.assertEquals(text, parts.joinToString("\n\n"))
+        val long = app.valet.assistant.media.readerParts("Sentence one. ".repeat(400).trim(), 1000)
+        org.junit.Assert.assertTrue(long.size >= 5 && long.all { it.length <= 1000 })
+    }
 }

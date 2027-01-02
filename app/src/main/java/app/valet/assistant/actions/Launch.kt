@@ -34,6 +34,10 @@ object Launch {
      * типом resolveActivity видит не все приложения (видимость пакетов Android 11+) — ловим «нет приложения» при запуске.
      */
     /** Телефон заблокирован: ничего не открываем, вместо этого просим разблокировать. */
+    /** Страница для чтения с переводом (карточка «Читать перевод» у Переводчика). На заблокированном телефоне сначала разблокировка. */
+    fun read(ctx: Context, url: String, title: String): Result<Unit> =
+        if (askUnlock(ctx)) Result.success(Unit) else runCatching { start(ctx, app.valet.assistant.media.ReaderActivity.intent(ctx, url, title)) }
+
     private fun askUnlock(ctx: Context): Boolean {
         if (!ctx.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return false
         runCatching { start(ctx, Intent(ctx, app.valet.assistant.assistant.UnlockActivity::class.java)) }

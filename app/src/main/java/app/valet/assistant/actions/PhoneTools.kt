@@ -49,6 +49,8 @@ class PhoneTools(
     private val startedLocked: Boolean = false,
     /** Что человек сам писал в разговоре недавно: ссылки оттуда можно открывать без поиска, их прислал он, а не страница. */
     private val said: () -> String = { "" },
+    /** Переводчик: к странице по ссылке человека кладём карточку «Читать перевод» (страница для чтения, перевод по частям). */
+    private val reader: Boolean = false,
 ) : ToolHost {
 
     private fun lockedNow() = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
@@ -519,7 +521,14 @@ class PhoneTools(
             found += pageKey(url)
             val text = runCatching { Web.read(url) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; return err("read_failed", tr(R.string.act_web_read_failed)) }
             if (text.isBlank()) return err("empty", tr(R.string.act_web_read_failed))
-            res(true) { put("note", tr(R.string.act_web_note)); put("text", text) }
+            val mine = pageKey(url) in links(said())
+            val card = reader && mine && App.instance.hasKey(app.valet.assistant.core.Brains.API)
+            if (card) act("📖", text.lineSequence().firstOrNull()?.takeIf { it.startsWith("# ") }?.removePrefix("# ")?.trim()?.take(120) ?: tr(R.string.reader_title),
+                runCatching { java.net.URL(url).host.removePrefix("www.") }.getOrDefault(""), tr(R.string.reader_open), "read:$url", state = "info")
+            res(true) {
+                put("note", tr(R.string.act_web_note)); put("text", text)
+                if (card) put("reader", "The person now has a Read translation button that opens the whole page translated. Do not translate the page in your reply: retell briefly what it is about.")
+            }
         }
         "web_pictures" -> {
             val q = a.str("query") ?: return err("no_query", tr(R.string.act_web_need_query))

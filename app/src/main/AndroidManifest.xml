@@ -148,6 +148,13 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
+            android:name=".media.ReaderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="app.valet.assistant.sheet"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
             android:name=".media.ViewerActivity"
             android:exported="false"
             android:excludeFromRecents="true"
