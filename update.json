@@ -1,13 +1,13 @@
 {
-  "version": "26.12.9",
-  "versionCode": 261209,
+  "version": "26.12.12",
+  "versionCode": 261212,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.9/valet-26.12.9.apk",
-    "sha256": "fbf4d9a3988df8286a691662e86f41153b600616952495abd6fdb7d028aad4c8",
-    "size": 45038419
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.12/valet-26.12.12.apk",
+    "sha256": "e92fd84938d2d43135eb904b07c41abb776b217189e8fe005d117895f04f899d",
+    "size": 45100519
   },
   "notes": {
-    "ru": "Агенты научились открывать ссылки: пришли ссылку Ассистенту, Переводчику или своему агенту, и он расскажет, о чём страница, или ответит по ней. Переводчик коротко пересказывает страницу на твоём языке.",
-    "en": "Agents can now open links: send a link to the Assistant, the Translator or your own agent and it tells you what the page is about or answers from it. The Translator retells the page briefly in your language."
+    "ru": "Переводчик по ссылке на статью даёт пересказ и карточку «Читать перевод»: страница открывается на весь экран и переводится по мере прокрутки. Ассистент на ссылку без просьбы спросит, что с ней сделать. Скажи «скопируй в буфер», и последний ответ окажется в буфере. Скопированный текст больше не вставляется в мессенджеры жирным.",
+    "en": "Send the Translator a link to an article: it retells it and adds a Read the translation card, the page opens full screen and is translated as you scroll. The Assistant asks what to do with a link sent without a request. Say \"copy to clipboard\" and the last answer is copied. Copied text is no longer pasted bold into messengers."
   }
 }
