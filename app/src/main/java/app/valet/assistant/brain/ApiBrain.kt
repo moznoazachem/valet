@@ -133,7 +133,7 @@ class ApiBrain(
             tr(R.string.brain_system_2) +
             tr(R.string.brain_system_3) +
             // Агенту без команд про интернет не говорим ничего: ни искать, ни включать поиск ему нечем.
-            (if (!turn.mode.tools || Modes.service(turn.mode.id)) "" else if (Registry.policy(App.instance.conversation.state.value.settings, "web.search") != Policy.OFF) tr(R.string.brain_system_web) else tr(R.string.brain_system_4) + tr(R.string.brain_system_5)) +
+            (if (Modes.service(turn.mode.id)) "" else if (!turn.mode.tools) (if (Registry.policy(App.instance.conversation.state.value.settings, "web.search") != Policy.OFF) tr(R.string.brain_system_link) else "") else if (Registry.policy(App.instance.conversation.state.value.settings, "web.search") != Policy.OFF) tr(R.string.brain_system_web) else tr(R.string.brain_system_4) + tr(R.string.brain_system_5)) +
             // Имя и род заданы Ассистенту. Агенты сервисов (Gmail, Faceter, Immich) отвечают без имени: иначе оно попадает в начало пересказа письма.
             (if (Modes.service(turn.mode.id)) "" else App.instance.conversation.state.value.settings.persona()) + tr(R.string.brain_system_now, now) + (if (turn.locked) tr(R.string.brain_system_locked) else "")
         return (if (turn.mode.prompt.isBlank()) base

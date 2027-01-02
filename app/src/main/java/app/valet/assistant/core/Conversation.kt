@@ -551,6 +551,8 @@ class Conversation(
             timers = { _state.value.saved.feeds.values.flatten().filterIsInstance<FeedItem.Act>().filter { it.countdown && it.state == "done" }.mapNotNull { it.at } },
             onLocked = { what -> askUnlock(modeId, phrase, what) },
             startedLocked = startedLocked,
+            // Ссылки из последних реплик человека в окне, у любого агента: разговор общий.
+            said = { phrase + "\n" + _state.value.saved.feeds.values.flatten().filterIsInstance<FeedItem.Me>().sortedBy { it.id }.takeLast(12).joinToString("\n") { it.text } },
         )
     }
 

@@ -47,6 +47,8 @@ class PhoneTools(
     private val onLocked: (String) -> Unit = {},
     /** Ход начат на заблокированном экране: он остаётся урезанным, даже если телефон потом разблокировали. */
     private val startedLocked: Boolean = false,
+    /** Что человек сам писал в разговоре недавно: ссылки оттуда можно открывать без поиска, их прислал он, а не страница. */
+    private val said: () -> String = { "" },
 ) : ToolHost {
 
     private fun lockedNow() = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
@@ -58,7 +60,8 @@ class PhoneTools(
     private val mail = MailTools(report)
 
     override fun specs(mode: Mode): List<ToolSpec> = when {
-        !mode.tools -> emptyList()
+        // Агент без команд телефона (Переводчик, свои агенты) всё же может прочитать страницу по ссылке, которую прислал человек.
+        !mode.tools -> if (Modes.service(mode.id) || Registry.policy(settings(), "web.search") == Policy.OFF) emptyList() else listOf(readSpec)
         // Агент сервиса видит только команды своего сервиса, и только пока тот подключён.
         mode.id == Modes.FACETER -> if (App.instance.faceterLink() != null) CameraTools.specs else emptyList()
         mode.id == Modes.GMAIL -> if (App.instance.gmailLink() != null) MailTools.specs else emptyList()
@@ -70,6 +73,8 @@ class PhoneTools(
 
     private val cloudSpec get() = spec("photos_cloud_search", tr(R.string.act_cloud_desc),
             """"query":{"type":"string","description":"What is in the picture, in English: sunset on the beach, dog in the snow. Not needed when searching only by person, date or place"},"person":{"type":"string","description":"Person name as labelled in the archive"},"from":{"type":"string","description":"First day YYYY-MM-DD"},"to":{"type":"string","description":"Last day YYYY-MM-DD, inclusive"},"city":{"type":"string","description":"City in English, only if the person named a city"},"country":{"type":"string","description":"Country in English"},"kind":{"type":"string","enum":["photo","video","any"]}""")
+
+    private val readSpec get() = spec("web_read", tr(R.string.act_web_read_desc), """"url":{"type":"string","description":"Page address: from web_search results, or a link the person sent, exactly as written"}""", "\"url\"")
 
     private val base get() = listOf(
         spec("alarm_set", tr(R.string.act_alarm_set_desc),
@@ -103,7 +108,7 @@ class PhoneTools(
         spec("photos_search", tr(R.string.act_photos_desc),
             """"from":{"type":"string","description":"First day YYYY-MM-DD"},"to":{"type":"string","description":"Last day YYYY-MM-DD, inclusive"},"lat":{"type":"number","description":"Latitude of the place centre"},"lon":{"type":"number","description":"Longitude of the place centre"},"radius_km":{"type":"number","description":"Radius that covers the whole place: a city is 30, an island or a region 100 to 300, a country more"},"album":{"type":"string","description":"Words from the album title, only if the person named an album"},"kind":{"type":"string","enum":["photo","video","any"]}"""),
         spec("web_search", tr(R.string.act_web_search_desc), """"query":{"type":"string","description":"Search query, short, as typed into a search engine"}""", "\"query\""),
-        spec("web_read", tr(R.string.act_web_read_desc), """"url":{"type":"string","description":"Page address from web_search results"}""", "\"url\""),
+        readSpec,
         spec("web_pictures", tr(R.string.act_web_pics_desc), """"query":{"type":"string","description":"What should be in the pictures, short, as typed into a search engine"}""", "\"query\""),
         spec("mail_search", tr(R.string.act_mail_desc), """"query":{"type":"string","description":"Gmail search query: key words and, where useful, operators from:, to:, subject:, has:attachment, newer_than:7d, after:2026/12/01, before:2026/12/31"}""", "\"query\""),
         spec("chat_open", tr(R.string.act_chat_desc), """"name":{"type":"string","description":"Chat or group name as the person said it, or the exact name from the list if the function returned one"},"app":{"type":"string","description":"Messenger, if the person named one: Telegram, WhatsApp"}""", "\"name\""),
@@ -174,6 +179,7 @@ class PhoneTools(
     /** Адреса из результатов поиска этого хода: только их можно прочитать. */
     private val found = mutableSetOf<String>()
     private fun pageKey(url: String) = url.trim().substringBefore('#').trimEnd('/')
+    private fun links(text: String) = linksIn(text).map { pageKey(it) }.toSet()
     private val UNLOCK_FN = "phone_unlock"
     private val LOCK_SAFE = setOf("alarm_set", "timer_set", "timer_stop", "torch_set", "web_search", "web_read")
     private suspend fun ask(policy: Policy, title: String, detail: String) = policy != Policy.ASK || confirm(title, detail)
@@ -508,7 +514,9 @@ class PhoneTools(
         "web_read" -> {
             val url = a.str("url") ?: return err("no_url", tr(R.string.act_web_need_url))
             // Открываем только то, что нашёл поиск в этом же ходе: адрес, который нейросеть составила сама, мог бы унести наружу что угодно из разговора.
-            if (pageKey(url) !in found) return err("not_from_search", tr(R.string.act_web_only_found))
+            // Ссылку, которую человек прислал сам, тоже открываем. После неё действуют те же ограничения, что и после поиска.
+            if (pageKey(url) !in found && pageKey(url) !in links(said())) return err("not_from_search", tr(R.string.act_web_only_found))
+            found += pageKey(url)
             val text = runCatching { Web.read(url) }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; return err("read_failed", tr(R.string.act_web_read_failed)) }
             if (text.isBlank()) return err("empty", tr(R.string.act_web_read_failed))
             res(true) { put("note", tr(R.string.act_web_note)); put("text", text) }
@@ -590,3 +598,6 @@ class PhoneTools(
     }
 
 }
+
+/** Ссылки из текста человека: http и https, без знаков препинания в конце. */
+internal fun linksIn(text: String): List<String> = Regex("""https?://[^\s<>"']+""").findAll(text).map { it.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '»') }.toList()

@@ -53,4 +53,10 @@ class WebTest {
         assertEquals(listOf(Web.Hit("First photo.a", "https://u.org/t1.jpg", ""), Web.Hit("Second", "https://u.org/2.jpg", "")), Web.parseCommons(s))
         assertEquals(emptyList<Web.Hit>(), Web.parseCommons("""{"batchcomplete":""}"""))
     }
+
+    /** Ссылки из реплики человека: без точки и скобки в конце. */
+    @org.junit.Test fun linksFromText() {
+        org.junit.Assert.assertEquals(listOf("https://www.kickoff.com/news/a-b", "http://x.io/p?q=1"),
+            linksIn("глянь https://www.kickoff.com/news/a-b. и (http://x.io/p?q=1) тоже, а ftp://no не надо"))
+    }
 }

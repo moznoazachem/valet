@@ -56,7 +56,7 @@ object Web {
 
     private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
     private const val PAGE_BYTES = 700_000
-    const val PAGE_CHARS = 6000
+    const val PAGE_CHARS = 12_000
 
     /** Запасной путь: без ключа, через страницу DuckDuckGo. Русским текстам русский регион выдачи; остальным регион не задаём: с чужим регионом сервис отвечает проверкой вместо результатов. */
     private suspend fun duckDuckGo(query: String): List<Hit> {

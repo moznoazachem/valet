@@ -29,6 +29,6 @@ class DeepSeekWebTest {
     @Test fun pageIsMarkdownWithTitle() {
         assertEquals("# Example article\n\nArticle content.", DeepSeekWeb.parsePage("""{"title":"Example article","content":"Article content."}"""))
         assertEquals("Just text", DeepSeekWeb.parsePage("""{"title":"","content":"Just text"}"""))
-        assertEquals(Web.PAGE_CHARS, DeepSeekWeb.parsePage("""{"title":"t","content":"${"x".repeat(10_000)}"}""").length)
+        assertEquals(Web.PAGE_CHARS, DeepSeekWeb.parsePage("""{"title":"t","content":"${"x".repeat(20_000)}"}""").length)
     }
 }
