@@ -50,7 +50,7 @@ import app.valet.assistant.media.Attachments
  * Строка интерфейса из ресурсов (мультиязычность). Работает и в Compose, и вне его —
  * тексты, которые раньше были зашиты в код, перенесены в res/values/strings.xml.
  */
-fun tr(@androidx.annotation.StringRes id: Int, vararg args: Any?): String = App.instance.getString(id, *args)
+fun tr(@androidx.annotation.StringRes id: Int, vararg args: Any?): String = App.instance.texts().getString(id, *args)
 
 /** Язык, на котором сейчас тексты: русский или английский (на телефоне с любым третьим языком тексты английские). Даты и адреса идут по нему же. */
 val appLocale: java.util.Locale get() = java.util.Locale.forLanguageTag(tr(R.string.lang))
@@ -252,6 +252,7 @@ class App : Application() {
     /** Сменили язык (в настройках Valet или в телефоне): встроенные агенты берут названия и подсказки на новом языке. */
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        refreshLang()
         val now = appLocale.toLanguageTag()
         if (now == shownLang || !::conversation.isInitialized) return   // поворот экрана и тёмная тема сюда тоже приходят
         shownLang = now
@@ -261,10 +262,30 @@ class App : Application() {
 
     private var shownLang = ""
 
+    /** Язык, выбранный для Valet в настройках (у системы), или null: как в телефоне. Перечитывается при запуске, смене настроек и показе экрана. */
+    @Volatile private var chosenLang: String? = null
+    @Volatile private var chosenTexts: Pair<String, android.content.Context>? = null
+    fun refreshLang() {
+        chosenLang = runCatching { getSystemService(android.app.LocaleManager::class.java).applicationLocales }.getOrNull()?.takeIf { !it.isEmpty }?.get(0)?.language
+    }
+
+    /**
+     * Откуда брать тексты. Обычно система сама отдаёт приложению выбранный язык. Но после обновления процесс иногда стартует
+     * с языком телефона, хотя в настройках стоит другой: тогда всё было по-английски, пока язык не переключишь туда и обратно.
+     * Поэтому сверяемся с выбором сами и, если система отстала, берём тексты нужного языка.
+     */
+    fun texts(): android.content.Context {
+        val want = chosenLang ?: return this
+        if (resources.configuration.locales[0].language == want) return this
+        chosenTexts?.takeIf { it.first == want }?.let { return it.second }
+        return createConfigurationContext(android.content.res.Configuration(resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(want)) }).also { chosenTexts = want to it }
+    }
+
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
         instance = this
+        refreshLang()
         shownLang = appLocale.toLanguageTag()
         secrets = Secrets(this)
         HermesBrain.debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0

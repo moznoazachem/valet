@@ -557,6 +557,13 @@ class Conversation(
                         if (listed) { bulk = true; return@PhoneTools }
                         if (mails.isNotEmpty()) { bulk = true; edit { it.without(modeId) { o -> o.id in mails } }; return@PhoneTools }
                     }
+                    // Карточка «Читать перевод» ложится под ответ, когда он дописан: над длинным пересказом её не находили.
+                    // Прежняя карточка той же страницы уходит, чтобы в разговоре не копились одинаковые.
+                    if (a is FeedItem.Act && a.action?.startsWith("read:") == true) {
+                        edit { it.without(modeId) { o -> o is FeedItem.Act && o.action == a.action } }
+                        synchronized(afterTurn) { afterTurn.getOrPut(modeId) { mutableListOf() }.apply { removeAll { it.action == a.action }; add(a) } }
+                        return@PhoneTools
+                    }
                     val item = when (a) { is FeedItem.Act -> a.copy(id = nextId()); is FeedItem.Files -> a.copy(id = nextId())
                         is FeedItem.MailList -> a.copy(id = nextId()); is FeedItem.Mail -> a.copy(id = nextId(), files = if (a.state == "draft") kept else a.files); else -> a }
                     if (item is FeedItem.Mail && item.state == "in") mails += item.id
@@ -572,6 +579,9 @@ class Conversation(
             said = { phrase + "\n" + _state.value.saved.feeds.values.flatten().filterIsInstance<FeedItem.Me>().sortedBy { it.id }.takeLast(12).joinToString("\n") { it.text } },
         )
     }
+
+    /** Карточки, которые появятся под ответом, когда ход закончится (по режимам). */
+    private val afterTurn = HashMap<String, MutableList<FeedItem.Act>>()
 
     /** Просьба упёрлась в блокировку: вместо ответа одна карточка «Разблокировать». После разблокировки просьба выполнится сама ([afterUnlock]). */
     private var unlockThen: Triple<String, String, Long>? = null
@@ -696,6 +706,7 @@ class Conversation(
                 edit { s -> s.without(modeId) { it is FeedItem.Steps && it.running && it.id !in others } }
                 edit { st -> st.copy(feeds = st.feeds + (modeId to st.feeds[modeId].orEmpty().map { if (it is FeedItem.Ai && !it.done) it.copy(done = true, text = it.text.trimEnd()) else it }),
                     hermesRuns = if (ended) st.hermesRuns - modeId else st.hermesRuns) }
+                synchronized(afterTurn) { afterTurn.remove(modeId) }?.forEach { push(modeId, it.copy(id = nextId())) }
                 _state.update { it.copy(busyModes = it.busyModes - modeId, liveSteps = if (sid == null) it.liveSteps else it.liveSteps - sid) }
                 // Пришедший ответ — тоже дело в режиме: долгая команда Hermes не уводит его под «Прошлый разговор».
                 if (answer.isNotBlank()) { edit { it.copy(modeUse = it.modeUse + (modeId to System.currentTimeMillis())) }; onAnswer(mode, answer.toString()) }

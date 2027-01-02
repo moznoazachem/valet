@@ -527,7 +527,7 @@ class PhoneTools(
                 runCatching { java.net.URL(url).host.removePrefix("www.") }.getOrDefault(""), tr(R.string.reader_open), "read:$url", state = "info")
             res(true) {
                 put("note", tr(R.string.act_web_note)); put("text", text)
-                if (card) put("reader", "The person now has a Read translation button that opens the whole page translated. Do not translate the page in your reply: retell briefly what it is about.")
+                if (card) put("reader", "Right under your reply the person gets a button named \"${tr(R.string.reader_open)}\": it opens the whole page translated. Do not translate the page in your reply: retell briefly what it is about. Call the button by exactly this name. If the person later asks for the full translation, call web_read on the same link again: the button will appear under that reply too.")
             }
         }
         "web_pictures" -> {
