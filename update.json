@@ -1,13 +1,13 @@
 {
-  "version": "26.12.8",
-  "versionCode": 261208,
+  "version": "26.12.9",
+  "versionCode": 261209,
   "apk": {
-    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.8/valet-26.12.8.apk",
-    "sha256": "e80e3fd02528229431302593a47995875a1fb904e9658d76aca91031e5ffc848",
-    "size": 45032631
+    "url": "https://github.com/moznoazachem/valet/releases/download/v26.12.9/valet-26.12.9.apk",
+    "sha256": "fbf4d9a3988df8286a691662e86f41153b600616952495abd6fdb7d028aad4c8",
+    "size": 45038419
   },
   "notes": {
-    "ru": "Скрепка стала как в мессенджере: вкладки «Фото», «Галерея», «Файл» и «Геопозиция». Геопозиция видна до отправки, а в разговоре показывается карточкой с булавкой, нажатие открывает карту. В настройках у строки «О программе» красная точка, пока есть неустановленное обновление.",
-    "en": "The attach panel now works like in a messenger: tabs for Photo, Gallery, File and Location. You see your location before sending it, and in the conversation it appears as a card with a pin that opens the map. In settings, About shows a red dot while an update is waiting."
+    "ru": "Агенты научились открывать ссылки: пришли ссылку Ассистенту, Переводчику или своему агенту, и он расскажет, о чём страница, или ответит по ней. Переводчик коротко пересказывает страницу на твоём языке.",
+    "en": "Agents can now open links: send a link to the Assistant, the Translator or your own agent and it tells you what the page is about or answers from it. The Translator retells the page briefly in your language."
   }
 }
